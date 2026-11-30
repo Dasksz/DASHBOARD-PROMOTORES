@@ -30063,6 +30063,9 @@ const supervisorGroups = new Map();
         const cityFilter = document.getElementById('lp-pdv-city-filter');
         const citySelect = document.getElementById('lp-pdv-city');
         const exportButton = document.getElementById('lp-pdv-export');
+        const cityExportButton = document.getElementById('lp-pdv-export-city');
+        cityExportButton.disabled = true;
+        cityExportButton.onclick = null;
         exportButton.disabled = true;
         exportButton.onclick = null;
         cityFilter.hidden = true;
@@ -30099,7 +30102,8 @@ const supervisorGroups = new Map();
                 status.textContent = `${period} · ${visibleRows.length ? 'PDVs sem pesquisa no recorte' : 'Nenhum PDV sem pesquisa no recorte'}`
                     + (selectedLpResearchers.size ? ' · Conta a pesquisa de qualquer pesquisador' : '');
                 exportButton.disabled = visibleRows.length === 0;
-                exportButton.onclick = async () => {
+                cityExportButton.disabled = visibleRows.length === 0;
+                const exportRows = async (byCity, button) => {
                     if (request !== lpRenderId || !visibleRows.length) return;
                     const currentHierarchy = hierarchyState.lp;
                     const onlySupervisors = selectedLpSupervisors.size > 0 && selectedLpVendedores.size === 0;
@@ -30116,13 +30120,13 @@ const supervisorGroups = new Map();
                         .replace(/^_+|_+$/g, '');
                     const firstName = value => safeName(String(value || '').trim().split(/\s+/)[0]);
 
-                    const createPdf = (pdvs, personName = '') => {
+                    const createPdf = (pdvs, personName = '', city = selectedLabel) => {
                         const doc = new window.jspdf.jsPDF({ orientation: 'landscape' });
                         doc.setFontSize(16);
                         doc.text('Pontos de venda sem pesquisa', 14, 18);
                         doc.setFontSize(10);
                         const subtitle = doc.splitTextToSize(
-                            [period, selectedLabel, personName, pdvs.length + ' PDVs'].filter(Boolean).join(' | '),
+                            [period, city, personName, pdvs.length + ' PDVs'].filter(Boolean).join(' | '),
                             doc.internal.pageSize.getWidth() - 28
                         );
                         doc.text(subtitle, 14, 25);
@@ -30148,9 +30152,54 @@ const supervisorGroups = new Map();
                         return doc;
                     };
 
-                    exportButton.disabled = true;
+                    button.disabled = true;
                     try {
-                        if (zipBySeller || zipByPromoter) {
+                        if (byCity) {
+                            if (!window.JSZip) throw new Error('Biblioteca ZIP não carregada.');
+                            const groups = new Map();
+                            const splitBySeller = zipBySeller && !(currentHierarchy?.promotors?.size || 0);
+                            const splitByPromoter = zipByPromoter && selectedLpVendedores.size === 0;
+                            for (const [code, client] of visibleRows) {
+                                const city = cityLabel(client) || 'Sem cidade';
+                                let personCode = '';
+                                let personName = '';
+                                if (splitBySeller) {
+                                    personCode = String(client.rca1 || '').trim();
+                                    personName = sellerDetailsMap.get(personCode)?.name || window.resolveDim('vendedores', personCode);
+                                } else if (splitByPromoter) {
+                                    const promoter = optimizedData.clientHierarchyMap.get(code)?.promotor;
+                                    personCode = promoter?.code || '';
+                                    personName = promoter?.name || optimizedData.promotorMap.get(personCode);
+                                }
+                                if (splitBySeller || splitByPromoter) personName ||= personCode || 'Sem responsável';
+                                const key = JSON.stringify([personCode, cityKey(client)]);
+                                if (!groups.has(key)) groups.set(key, {city, personName, rows: []});
+                                groups.get(key).rows.push([code, client]);
+                            }
+
+                            const zip = new window.JSZip();
+                            const usedNames = new Set();
+                            for (const {city, personName, rows: groupRows} of groups.values()) {
+                                const prefix = ['Pontos_de_venda_sem_pesquisa', firstName(personName)].filter(Boolean).join('_');
+                                const citySuffix = safeName(city) || 'Sem_cidade';
+                                let filename = prefix + '_' + citySuffix + '.pdf';
+                                for (let index = 2; usedNames.has(filename.toLowerCase()); index++) {
+                                    filename = prefix + '_' + index + '_' + citySuffix + '.pdf';
+                                }
+                                usedNames.add(filename.toLowerCase());
+                                zip.file(filename, createPdf(groupRows, personName, city).output('blob'));
+                            }
+                            const archive = await zip.generateAsync({type: 'blob', compression: 'DEFLATE'});
+                            if (request !== lpRenderId || selectedCity !== citySelect.value) return;
+                            const url = URL.createObjectURL(archive);
+                            const anchor = document.createElement('a');
+                            anchor.href = url;
+                            anchor.download = 'Pontos_de_venda_sem_pesquisa_por_cidade.zip';
+                            document.body.appendChild(anchor);
+                            anchor.click();
+                            anchor.remove();
+                            setTimeout(() => URL.revokeObjectURL(url), 60000);
+                        } else if (zipBySeller || zipByPromoter) {
                             if (!window.JSZip) throw new Error('Biblioteca ZIP não carregada.');
                             const groups = new Map();
                             for (const [code, client] of visibleRows) {
@@ -30207,9 +30256,11 @@ const supervisorGroups = new Map();
                         console.error('Erro ao exportar PDVs sem pesquisa:', error);
                         window.showToast('error', 'Não foi possível gerar a exportação dos pontos de venda: ' + error.message);
                     } finally {
-                        if (request === lpRenderId) exportButton.disabled = visibleRows.length === 0;
+                        if (request === lpRenderId && selectedCity === citySelect.value) button.disabled = visibleRows.length === 0;
                     }
                 };
+                exportButton.onclick = () => exportRows(false, exportButton);
+                cityExportButton.onclick = () => exportRows(true, cityExportButton);
                 const fragment = document.createDocumentFragment();
                 for (const [code, client] of visibleRows) {
                     const li = document.createElement('li');
