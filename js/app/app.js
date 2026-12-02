@@ -509,77 +509,216 @@
 
         async function exportDashboardConsolidated(button) {
             if (String(window.userRole || '').trim().toUpperCase() !== 'ADM' || button.disabled) return;
+            const currentMonth = new Intl.DateTimeFormat('sv-SE', {
+                year: 'numeric', month: '2-digit', timeZone: 'America/Bahia',
+            }).format(new Date());
+            const endOfMonth = new Date(currentMonth + '-01T12:00:00Z');
+            endOfMonth.setUTCMonth(endOfMonth.getUTCMonth() - 1);
+            const month = window.prompt('Mês do fechamento dos promotores (AAAA-MM)', endOfMonth.toISOString().slice(0, 7))?.trim();
+            if (!month) return;
+            if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month) || month > currentMonth) {
+                window.showToast('error', 'Informe um mês válido no formato AAAA-MM.');
+                return;
+            }
+
             button.disabled = true;
             try {
-                const sheets = {};
-                const references = [
-                    ['Cadastro de clientes', allClientsData, ['Código', 'codigo_cliente', 'nomeCliente', 'fantasia', 'cidade', 'bairro', 'filial', 'rca1', 'bloqueio']],
-                    ['Produtos', embeddedData.dim_produtos],
-                    ['Hierarquia', embeddedData.hierarchy],
-                    ['Loja Perfeita', embeddedData.nota_perfeita],
-                    ['Metas de pesquisas', embeddedData.metas_pesquisas],
-                    ['Metas Loja Perfeita', embeddedData.metas_lojaperfeita],
-                    ['Inovações', embeddedData.innovationsMonth],
-                    ['Títulos', embeddedData.titulos],
-                ];
-                for (const [name, source, columns] of references) {
-                    if (!source?.length) continue;
-                    sheets[name] = Array.from({length: source.length}, (_, index) => {
-                        const row = typeof source.get === 'function' ? source.get(index) : source[index];
-                        return columns ? Object.fromEntries(columns.map(key => [key, row[key]])) : row;
-                    });
+                const first = new Date(month + '-01T12:00:00Z');
+                const next = new Date(first);
+                next.setUTCMonth(next.getUTCMonth() + 1);
+                const period = first.toLocaleDateString('pt-BR', {month: 'long', year: 'numeric', timeZone: 'UTC'});
+                const supabase = window.supabaseClient;
+                const readPages = async query => {
+                    const rows = [];
+                    for (let offset = 0; ; offset += 500) {
+                        const {data, error} = await query().order('id').range(offset, offset + 499);
+                        if (error) throw error;
+                        rows.push(...data);
+                        if (data.length < 500) return rows;
+                    }
+                };
+                const [visits, audits, researchGoals, perfectGoals, pending] = await Promise.all([
+                    readPages(() => supabase.from('view_visitas_expanded').select(
+                        'id,id_promotor,client_code,id_cliente,data_visita,checkout_at,status,respostas,observacao,promotor_name,hierarchy_cod_promotor,profile_promotor_name'
+                    ).gte('data_visita', month + '-01T00:00:00-03:00')
+                        .lt('data_visita', next.toISOString().slice(0, 10) + 'T00:00:00-03:00')),
+                    readPages(() => supabase.from('data_nota_perfeita').select(
+                        'id,codigo_cliente,semana,pesquisador,canal,subcanal,nota_media,auditorias,auditorias_perfeitas'
+                    ).eq('mes_ano', period)),
+                    readPages(() => supabase.from('data_metas_pesquisas').select('id,promotor_code,valor_meta')
+                        .eq('mes', Number(month.slice(5))).eq('ano', Number(month.slice(0, 4))).not('promotor_code', 'is', null)),
+                    readPages(() => supabase.from('data_metas_loja_perfeita').select('id,promotor_code,valor_meta')
+                        .eq('mes', Number(month.slice(5))).eq('ano', Number(month.slice(0, 4))).not('promotor_code', 'is', null)),
+                    supabase.rpc('get_loja_perfeita_pdv', {p_period: period}),
+                ]);
+                if (pending.error) throw pending.error;
+                const byCode = new Map();
+                const byName = new Map();
+                const personKey = value => String(value ?? '').trim().normalize('NFD')
+                    .replace(/\p{M}/gu, '').toUpperCase();
+                for (const [code, name] of optimizedData.promotorMap) {
+                    const hierarchy = optimizedData.hierarchyMap.get(code);
+                    const promotor = {
+                        'Código promotor': code, Promotor: name,
+                        Coordenador: hierarchy?.coord?.name || '',
+                        'Co-coordenador': hierarchy?.cocoord?.name || '',
+                    };
+                    byCode.set(personKey(code), promotor);
+                    const key = personKey(name);
+                    byName.set(key, byName.has(key) ? null : promotor);
                 }
-                for (const [name, dataset] of [['Vendas por mês e equipe', allSalesData], ['Histórico por mês e equipe', allHistoryData]]) {
-                    const groups = new Map();
+                if (!byCode.size) throw new Error('Cadastro de promotores indisponível.');
+                const person = value => value ? byCode.get(personKey(value)) || byName.get(personKey(value)) : null;
+                const totals = new Map([...byCode.values()].map(p => [p, {
+                    ...p, 'PDVs na carteira': 0, 'PDVs ativos': 0, 'Visitas registradas': 0,
+                    'Visitas com checkout': 0, 'PDVs visitados': 0, Pesquisas: 0, 'Meta pesquisas': 0,
+                    'Auditorias perfeitas': 0, 'Pesquisas nos PDVs da carteira': 0, 'PDVs pesquisados na carteira': 0,
+                    'Meta Loja Perfeita': 0, 'Faturamento da carteira': 0, 'PDVs positivados na carteira': 0, 'PDVs sem pesquisa': pending.data ? 0 : '',
+                }]));
+                const sheets = {
+                    'Resumo por promotor': [...totals.values()],
+                    'Carteira atual': [], Visitas: [], 'Respostas das visitas': [], 'Fotos das visitas': [],
+                    'Pesquisas realizadas': [], 'Pesquisas da carteira': [], 'Metas pesquisas e LP': [],
+                    'PDVs sem pesquisa': [], 'Vendas da carteira': [],
+                };
+                const clients = new Map();
+                const visited = new Map();
+                const clientFields = (code, c) => ({
+                    'Código PDV': code, PDV: c?.nomeCliente || c?.razaoSocial || '',
+                    Fantasia: c?.fantasia || '', Cidade: c?.cidade || '',
+                    Bairro: c?.bairro || c?.Bairro || '', Filial: c?.calculatedFilial || c?.filial || '',
+                });
+                for (let index = 0; index < allClientsData.length; index++) {
+                    const c = typeof allClientsData.get === 'function' ? allClientsData.get(index) : allClientsData[index];
+                    const code = normalizeKey(c['Código'] || c.codigo_cliente);
+                    const p = person(optimizedData.clientHierarchyMap.get(code)?.promotor?.code);
+                    if (!code || !p || clients.has(code)) continue;
+                    const active = isActiveClient(c);
+                    const fields = clientFields(code, c);
+                    clients.set(code, {p, fields});
+                    totals.get(p)['PDVs na carteira']++;
+                    if (active) totals.get(p)['PDVs ativos']++;
+                    sheets['Carteira atual'].push({...p, ...fields, Ativo: active ? 'Sim' : 'Não'});
+                }
+                let visitsUnmapped = 0;
+                for (const visit of visits) {
+                    const p = person(visit.hierarchy_cod_promotor) || person(visit.profile_promotor_name) || person(visit.promotor_name);
+                    if (!p) { visitsUnmapped++; continue; }
+                    const code = normalizeKey(visit.client_code || visit.id_cliente);
+                    const summary = totals.get(p);
+                    summary['Visitas registradas']++;
+                    if (visit.checkout_at) summary['Visitas com checkout']++;
+                    if (!visited.has(p)) visited.set(p, new Set());
+                    if (code) visited.get(p).add(code);
+                    const row = {...p, ...(clients.get(code)?.fields || clientFields(code)),
+                        'ID visita': visit.id, 'Check-in': visit.data_visita, 'Check-out': visit.checkout_at,
+                        Status: visit.status, Observação: visit.observacao,
+                        'Fora de rota': visit.respostas?.is_off_route ? 'Sim' : 'Não'};
+                    sheets.Visitas.push(row);
+                    for (const [key, value] of Object.entries(visit.respostas || {})) {
+                        if (key !== 'fotos') sheets['Respostas das visitas'].push({...p, 'ID visita': visit.id, Campo: key, Resposta: value});
+                    }
+                    for (const photo of visit.respostas?.fotos || []) {
+                        if (photo?.url) sheets['Fotos das visitas'].push({...p, 'ID visita': visit.id, Foto: photo.url});
+                    }
+                }
+                for (const [p, codes] of visited) totals.get(p)['PDVs visitados'] = codes.size;
+                let auditsUnmapped = 0;
+                const auditedClients = new Map();
+                for (const audit of audits) {
+                    const code = normalizeKey(audit.codigo_cliente);
+                    const client = clients.get(code);
+                    const author = person(audit.pesquisador);
+                    const count = Number(audit.auditorias) || 0;
+                    const perfect = Number(audit.auditorias_perfeitas) || 0;
+                    const row = {...(client?.fields || clientFields(code)), Pesquisador: audit.pesquisador,
+                        Semana: audit.semana, Canal: audit.canal, Subcanal: audit.subcanal,
+                        'Nota média': audit.nota_media, Pesquisas: count, 'Auditorias perfeitas': perfect};
+                    if (client) {
+                        sheets['Pesquisas da carteira'].push({...client.p, ...row});
+                        totals.get(client.p)['Pesquisas nos PDVs da carteira'] += count;
+                        if (count > 0) auditedClients.set(code, client.p);
+                    }
+                    if (author) {
+                        sheets['Pesquisas realizadas'].push({...author, ...row});
+                        totals.get(author).Pesquisas += count;
+                        totals.get(author)['Auditorias perfeitas'] += perfect;
+                    } else if (client) auditsUnmapped += count;
+                }
+                for (const p of auditedClients.values()) totals.get(p)['PDVs pesquisados na carteira']++;
+                for (const [type, goals] of [['Meta pesquisas', researchGoals], ['Meta Loja Perfeita', perfectGoals]]) {
+                    for (const goal of goals) {
+                        const p = person(goal.promotor_code);
+                        if (!p) continue;
+                        const value = Number(goal.valor_meta) || 0;
+                        totals.get(p)[type] += value;
+                        sheets['Metas pesquisas e LP'].push({...p, Indicador: type, Meta: value});
+                    }
+                }
+                for (const code of new Set((pending.data?.pending || []).map(normalizeKey))) {
+                    const client = clients.get(code);
+                    if (!client) continue;
+                    totals.get(client.p)['PDVs sem pesquisa']++;
+                    sheets['PDVs sem pesquisa'].push({...client.p, ...client.fields});
+                }
+                const sales = new Map();
+                const currentDataset = allSalesData;
+                const historyDataset = allHistoryData;
+                const dateOfSale = row => typeof row.DTPED === 'number' ? new Date(row.DTPED) : parseDate(row.DTPED);
+                // The active dataset is authoritative for dates present in it, avoiding duplicate history.
+                const currentDays = new Set();
+                for (let index = 0; index < (currentDataset?.length || 0); index++) {
+                    const row = typeof currentDataset.get === 'function' ? currentDataset.get(index) : currentDataset[index];
+                    const date = dateOfSale(row);
+                    if (date && !Number.isNaN(date.getTime())) currentDays.add(date.toISOString().slice(0, 10));
+                }
+                for (const dataset of [currentDataset, historyDataset]) {
                     for (let index = 0; index < (dataset?.length || 0); index++) {
                         const row = typeof dataset.get === 'function' ? dataset.get(index) : dataset[index];
-                        const date = typeof row.DTPED === 'number' ? new Date(row.DTPED) : parseDate(row.DTPED);
+                        const date = dateOfSale(row);
                         if (!date || Number.isNaN(date.getTime())) continue;
-                        const mes = date.toISOString().slice(0, 7);
-                        const dimensions = [mes, row.FILIAL, row.CODSUPERVISOR, row.CODUSUR, row.CODFOR, row.TIPOVENDA];
-                        const key = JSON.stringify(dimensions);
-                        if (!groups.has(key)) {
-                            groups.set(key, {
-                                'Mês': mes, Filial: row.FILIAL,
-                                'Código supervisor': row.CODSUPERVISOR, 'Código vendedor': row.CODUSUR,
-                                'Código fornecedor': row.CODFOR, 'Tipo de venda': row.TIPOVENDA,
-                                Faturamento: 0, Bonificação: 0, 'Peso (kg)': 0,
-                            });
-                        }
-                        const group = groups.get(key);
-                        if (['1', '9'].includes(String(row.TIPOVENDA))) group.Faturamento += Number(row.VLVENDA) || 0;
-                        group.Bonificação += Number(row.VLBONIFIC) || 0;
-                        group['Peso (kg)'] += Number(row.TOTPESOLIQ) || 0;
+                        const day = date.toISOString().slice(0, 10);
+                        if (!day.startsWith(month + '-') || (dataset === historyDataset && currentDays.has(day))) continue;
+                        const code = normalizeKey(row.CODCLI);
+                        const client = clients.get(code);
+                        if (!client || !['1', '9'].includes(String(row.TIPOVENDA))) continue;
+                        const key = JSON.stringify([code, row.CODFOR]);
+                        if (!sales.has(key)) sales.set(key, {...client.p, ...client.fields, Fornecedor: row.CODFOR, Faturamento: 0});
+                        sales.get(key).Faturamento += Number(row.VLVENDA) || 0;
                     }
-                    sheets[name] = [...groups.values()].sort((a, b) => a['Mês'].localeCompare(b['Mês']));
                 }
-                const stockCodes = new Set([...stockData05.keys(), ...stockData08.keys()]);
-                sheets.Estoque = [...stockCodes].map(code => ({
-                    Produto: code, 'Filial 05': stockData05.get(code) ?? 0, 'Filial 08': stockData08.get(code) ?? 0,
-                }));
-                const {data, error} = await window.supabaseClient.from('goals_distribution')
-                    .select('month_key,goals_data').eq('supplier', 'ALL').eq('brand', 'GENERAL').order('month_key');
-                if (error) throw error;
-                sheets['Metas por cliente'] = data.flatMap(({month_key, goals_data}) => {
-                    const clients = goals_data?.clients || (goals_data?.targets ? {} : goals_data) || {};
-                    return Object.entries(clients).filter(([code, value]) => code !== 'seller_targets' && value && typeof value === 'object')
-                        .flatMap(([code, categories]) => Object.entries(categories)
-                            .filter(([, value]) => value && typeof value === 'object')
-                            .map(([category, value]) => ({
-                                'Mês': month_key, Cliente: code, Categoria: category,
-                                'Meta faturamento': value.fat, 'Meta volume': value.vol,
-                            })));
-                });
+                sheets['Vendas da carteira'] = [...sales.values()];
+                const clientRevenue = new Map();
+                for (const row of sales.values()) {
+                    const code = row['Código PDV'];
+                    clientRevenue.set(code, (clientRevenue.get(code) || 0) + row.Faturamento);
+                }
+                for (const [code, revenue] of clientRevenue) {
+                    const summary = totals.get(clients.get(code).p);
+                    summary['Faturamento da carteira'] += revenue;
+                    if (revenue >= 1) summary['PDVs positivados na carteira']++;
+                }
+                for (const summary of totals.values()) {
+                    summary['Faturamento da carteira'] = Math.round(summary['Faturamento da carteira'] * 100) / 100;
+                    summary['Atingimento pesquisas (%)'] = summary['Meta pesquisas'] > 0
+                        ? Math.round(10000 * summary.Pesquisas / summary['Meta pesquisas']) / 100 : '';
+                    summary['Atingimento Loja Perfeita (%)'] = summary['Meta Loja Perfeita'] > 0
+                        ? Math.round(10000 * summary['Auditorias perfeitas'] / summary['Meta Loja Perfeita']) / 100 : '';
+                }
                 const guide = [
-                    {Item: 'Escopo', Descrição: 'Base geral disponível na sessão administrativa, sem aplicar filtros de tela.'},
-                    {Item: 'Vendas e histórico', Descrição: 'Fontes em abas separadas. Podem ter períodos em comum.'},
-                    {Item: 'Faturamento', Descrição: 'Valor de venda dos tipos 1 e 9.'},
+                    {Item: 'Período', Descrição: period},
+                    {Item: 'Carteira', Descrição: 'Vínculos vigentes na exportação, inclusive ao fechar meses anteriores.'},
+                    {Item: 'Pesquisas realizadas', Descrição: 'Somente pesquisas cujo autor foi identificado como promotor no cadastro.'},
+                    {Item: 'Pesquisas da carteira', Descrição: auditsUnmapped + ' pesquisas em PDVs da carteira sem autor vinculado a um promotor. Constam como atividade do PDV.'},
+                    {Item: 'Visitas fora do consolidado', Descrição: visitsUnmapped + ' visitas sem vínculo identificável com um promotor cadastrado.'},
+                    {Item: 'Vendas da carteira', Descrição: 'Vendas dos tipos 1 e 9 em clientes vinculados ao promotor. Representam desempenho da carteira.'},
+                    {Item: 'PDVs sem pesquisa', Descrição: pending.data ? 'Lista oficial de PDVs disponível no momento da exportação, cruzada com as pesquisas do mês.' : 'A lista oficial de PDVs ainda não foi carregada.'},
                     ...Object.entries(sheets).map(([name, rows]) => ({Item: name, Descrição: rows.length + ' registros'})),
                 ];
-                exportToExcel({Índice: guide, ...sheets}, 'Consolidado_Dash_Promotores');
+                exportToExcel({Índice: guide, ...sheets}, 'Fechamento_Promotores_' + month);
             } catch (error) {
-                console.error('Erro ao exportar consolidado:', error);
-                window.showToast('error', 'Não foi possível exportar o consolidado. Tente novamente.');
+                console.error('Erro ao exportar fechamento dos promotores:', error);
+                window.showToast('error', 'Não foi possível exportar o fechamento dos promotores. Tente novamente.');
             } finally {
                 button.disabled = false;
             }
