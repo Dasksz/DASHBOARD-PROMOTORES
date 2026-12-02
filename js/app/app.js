@@ -507,6 +507,84 @@
             XLSX.writeFile(wb, `${fileName}_${new Date().toISOString().split('T')[0]}.xlsx`);
         }
 
+        async function exportDashboardConsolidated(button) {
+            if (String(window.userRole || '').trim().toUpperCase() !== 'ADM' || button.disabled) return;
+            button.disabled = true;
+            try {
+                const sheets = {};
+                const references = [
+                    ['Cadastro de clientes', allClientsData, ['Código', 'codigo_cliente', 'nomeCliente', 'fantasia', 'cidade', 'bairro', 'filial', 'rca1', 'bloqueio']],
+                    ['Produtos', embeddedData.dim_produtos],
+                    ['Hierarquia', embeddedData.hierarchy],
+                    ['Loja Perfeita', embeddedData.nota_perfeita],
+                    ['Metas de pesquisas', embeddedData.metas_pesquisas],
+                    ['Metas Loja Perfeita', embeddedData.metas_lojaperfeita],
+                    ['Inovações', embeddedData.innovationsMonth],
+                    ['Títulos', embeddedData.titulos],
+                ];
+                for (const [name, source, columns] of references) {
+                    if (!source?.length) continue;
+                    sheets[name] = Array.from({length: source.length}, (_, index) => {
+                        const row = typeof source.get === 'function' ? source.get(index) : source[index];
+                        return columns ? Object.fromEntries(columns.map(key => [key, row[key]])) : row;
+                    });
+                }
+                for (const [name, dataset] of [['Vendas por mês e equipe', allSalesData], ['Histórico por mês e equipe', allHistoryData]]) {
+                    const groups = new Map();
+                    for (let index = 0; index < (dataset?.length || 0); index++) {
+                        const row = typeof dataset.get === 'function' ? dataset.get(index) : dataset[index];
+                        const date = typeof row.DTPED === 'number' ? new Date(row.DTPED) : parseDate(row.DTPED);
+                        if (!date || Number.isNaN(date.getTime())) continue;
+                        const mes = date.toISOString().slice(0, 7);
+                        const dimensions = [mes, row.FILIAL, row.CODSUPERVISOR, row.CODUSUR, row.CODFOR, row.TIPOVENDA];
+                        const key = JSON.stringify(dimensions);
+                        if (!groups.has(key)) {
+                            groups.set(key, {
+                                'Mês': mes, Filial: row.FILIAL,
+                                'Código supervisor': row.CODSUPERVISOR, 'Código vendedor': row.CODUSUR,
+                                'Código fornecedor': row.CODFOR, 'Tipo de venda': row.TIPOVENDA,
+                                Faturamento: 0, Bonificação: 0, 'Peso (kg)': 0,
+                            });
+                        }
+                        const group = groups.get(key);
+                        if (['1', '9'].includes(String(row.TIPOVENDA))) group.Faturamento += Number(row.VLVENDA) || 0;
+                        group.Bonificação += Number(row.VLBONIFIC) || 0;
+                        group['Peso (kg)'] += Number(row.TOTPESOLIQ) || 0;
+                    }
+                    sheets[name] = [...groups.values()].sort((a, b) => a['Mês'].localeCompare(b['Mês']));
+                }
+                const stockCodes = new Set([...stockData05.keys(), ...stockData08.keys()]);
+                sheets.Estoque = [...stockCodes].map(code => ({
+                    Produto: code, 'Filial 05': stockData05.get(code) ?? 0, 'Filial 08': stockData08.get(code) ?? 0,
+                }));
+                const {data, error} = await window.supabaseClient.from('goals_distribution')
+                    .select('month_key,goals_data').eq('supplier', 'ALL').eq('brand', 'GENERAL').order('month_key');
+                if (error) throw error;
+                sheets['Metas por cliente'] = data.flatMap(({month_key, goals_data}) => {
+                    const clients = goals_data?.clients || (goals_data?.targets ? {} : goals_data) || {};
+                    return Object.entries(clients).filter(([code, value]) => code !== 'seller_targets' && value && typeof value === 'object')
+                        .flatMap(([code, categories]) => Object.entries(categories)
+                            .filter(([, value]) => value && typeof value === 'object')
+                            .map(([category, value]) => ({
+                                'Mês': month_key, Cliente: code, Categoria: category,
+                                'Meta faturamento': value.fat, 'Meta volume': value.vol,
+                            })));
+                });
+                const guide = [
+                    {Item: 'Escopo', Descrição: 'Base geral disponível na sessão administrativa, sem aplicar filtros de tela.'},
+                    {Item: 'Vendas e histórico', Descrição: 'Fontes em abas separadas. Podem ter períodos em comum.'},
+                    {Item: 'Faturamento', Descrição: 'Valor de venda dos tipos 1 e 9.'},
+                    ...Object.entries(sheets).map(([name, rows]) => ({Item: name, Descrição: rows.length + ' registros'})),
+                ];
+                exportToExcel({Índice: guide, ...sheets}, 'Consolidado_Dash_Promotores');
+            } catch (error) {
+                console.error('Erro ao exportar consolidado:', error);
+                window.showToast('error', 'Não foi possível exportar o consolidado. Tente novamente.');
+            } finally {
+                button.disabled = false;
+            }
+        }
+
         // Invalidate export snapshots before debounced filter handlers run.
         document.addEventListener('input', invalidateFilteredExports, true);
         document.addEventListener('change', invalidateFilteredExports, true);
@@ -21450,6 +21528,12 @@ const supervisorGroups = new Map();
         const userMenuLogoutBtn = document.getElementById('user-menu-logout-btn');
         const userMenuRefreshCacheBtn = document.getElementById('user-menu-refresh-cache-btn');
         
+        const consolidatedExport = document.getElementById('user-menu-consolidated-export');
+        if (consolidatedExport && role === 'ADM') {
+            consolidatedExport.classList.remove('hidden');
+            consolidatedExport.onclick = () => exportDashboardConsolidated(consolidatedExport);
+        }
+
         if (userMenuBtn) {
             // Update User Info in Menu
             const nameEl = document.getElementById('user-menu-name');
