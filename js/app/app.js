@@ -16442,7 +16442,8 @@ const supervisorGroups = new Map();
                     for (const row of batch) {
                         if (!row.id) row.id = crypto.randomUUID();
                     }
-                    onConflictKey = 'id';
+                    onConflictKey = table === 'data_history' ? 'import_fingerprint' : 'id';
+                    if (table === 'data_history') batch.forEach(row => { delete row.id; });
                 }
                 await retryOperation(async () => {
                     let fetchUrl = `${supabaseUrl}/rest/v1/${table}`;
@@ -16455,7 +16456,7 @@ const supervisorGroups = new Map();
                             'apikey': apiKeyHeader,
                             'Authorization': `Bearer ${authToken}`,
                             'Content-Type': 'application/json',
-                            'Prefer': 'resolution=merge-duplicates'
+                            'Prefer': table === 'data_history' ? 'resolution=ignore-duplicates' : 'resolution=merge-duplicates'
                         },
                         body: JSON.stringify(batch)
                     });
@@ -16723,7 +16724,7 @@ const supervisorGroups = new Map();
                                     if (result.archived_count) updateStatus(result.archived_count + ' clientes separados para revisão da carteira.', 100);
                                 });
                             } else {
-                                await clearTable(table, pk);
+                                if (table !== 'data_history') await clearTable(table, pk);
                                 await uploadBatchParallel(table, dataPart, isCol, onConflictKey);
                             }
                             committedMetadataKeys.add(hashKey);
