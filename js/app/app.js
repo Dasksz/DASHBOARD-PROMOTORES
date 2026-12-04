@@ -507,6 +507,11 @@
             XLSX.writeFile(wb, `${fileName}_${new Date().toISOString().split('T')[0]}.xlsx`);
         }
 
+        function isSaltyLoss(sale) {
+            return String(sale.TIPOVENDA).trim() === '5' &&
+                ['707', '708', '752'].includes(String(sale.CODFOR).trim().replace(/^0+/, ''));
+        }
+
         async function exportDashboardConsolidated(button) {
             if (String(window.userRole || '').trim().toUpperCase() !== 'ADM' || button.disabled) return;
             const currentMonth = new Intl.DateTimeFormat('sv-SE', {
@@ -578,7 +583,7 @@
                                 metric.weight += (Number(row.TOTPESOLIQ) || 0) / targets.length;
                             }
                             if (type === '11') metric.bonus += (Number(row.VLBONIFIC) || 0) / targets.length;
-                            if (type === '5') metric.loss += (Number(row.VLBONIFIC) || 0) / targets.length;
+                            if (isSaltyLoss(row)) metric.loss += (Number(row.VLBONIFIC) || 0) / targets.length;
                         }
                     }
                 }
@@ -635,7 +640,7 @@
                     {Item: 'Metas', Descrição: goals.size ? 'Metas comerciais distribuídas por PDV no mês.' : 'Sem metas comerciais disponíveis para o mês selecionado.'},
                     {Item: 'Meta positivação', Descrição: 'Número de PDVs com meta de faturamento positiva no segmento.'},
                     {Item: 'Realizado', Descrição: 'Faturamento dos tipos 1 e 9. Positivação conta cada PDV com pelo menos R$ 1 em vendas no segmento.'},
-                    {Item: 'Bonificação e perda', Descrição: 'Bonificação: tipo 11. Perda: tipo 5. Ambos fora do faturamento.'},
+                    {Item: 'Bonificação e perda', Descrição: 'Bonificação: tipo 11. Perda: tipo 5 apenas de Salty (707, 708 e 752). Ambos fora do faturamento.'},
                     {Item: 'Segmentos', Descrição: 'Geral, Salty, Foods e categorias se sobrepõem. Não some as linhas desses segmentos.'},
                     {Item: 'Carteira', Descrição: 'Vendas dos PDVs vinculados ao promotor, com hierarquia vigente na exportação. A filial segue o cadastro do PDV, com fallback para a filial única das vendas.'},
                 ], ...sheets}, 'Fechamento_Vendas_Promotores_' + month);
@@ -6047,7 +6052,7 @@
                 const targetSellers = [];
                 const origValFat = Number(s.VLVENDA) || 0;
                 const origValVol = Number(s.TOTPESOLIQ) || 0;
-                const origPerda = Number(s.VLBONIFIC) || (String(s.TIPOVENDA) === '5' ? origValFat : 0);
+                const origPerda = isSaltyLoss(s) ? (Number(s.VLBONIFIC) || origValFat) : 0;
                 
                 if (is3297) {
                     const seller53 = 'BALCAO';
@@ -7110,7 +7115,7 @@
                 const targetClientsSales = [];
                 const origRevenue = Number(s.VLVENDA) || 0;
                 const origValFat = Number(isVolume ? s.TOTPESOLIQ : s.VLVENDA) || 0;
-                const origPerda = Number(s.VLBONIFIC) || (String(s.TIPOVENDA) === '5' ? origRevenue : 0);
+                const origPerda = isSaltyLoss(s) ? (Number(s.VLBONIFIC) || origRevenue) : 0;
 
                 // FIX: Ensure 3297 sales are divided correctly without being dropped
                 if (is3297) {
