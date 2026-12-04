@@ -550,7 +550,7 @@
                     const metrics = new Map(segments.map(([segment, keys]) => [segment, {
                         goal: keys.reduce((sum, key) => sum + (Number(clientGoals?.get(key)?.fat) || 0), 0),
                         volumeGoal: keys.reduce((sum, key) => sum + (Number(clientGoals?.get(key)?.vol) || 0), 0),
-                        actual: 0, weight: 0, bonus: 0,
+                        actual: 0, weight: 0, bonus: 0, loss: 0,
                     }]));
                     clients.set(code, {client, node, metrics, branches: new Set()});
                 }
@@ -577,7 +577,8 @@
                                 metric.actual += (Number(row.VLVENDA) || 0) / targets.length;
                                 metric.weight += (Number(row.TOTPESOLIQ) || 0) / targets.length;
                             }
-                            metric.bonus += (Number(row.VLBONIFIC) || 0) / targets.length;
+                            if (type === '11') metric.bonus += (Number(row.VLBONIFIC) || 0) / targets.length;
+                            if (type === '5') metric.loss += (Number(row.VLBONIFIC) || 0) / targets.length;
                         }
                     }
                 }
@@ -594,7 +595,7 @@
                     'Saldo para meta de positivação': metric.targetClients - metric.positiveClients,
                     'Atingimento positivação (%)': ratio(metric.positiveClients, metric.targetClients),
                     'Meta volume': round(metric.volumeGoal), 'Peso vendido (kg)': round(metric.weight),
-                    'Bonificação (R$)': round(metric.bonus),
+                    'Bonificação (R$)': round(metric.bonus), 'Perda (R$)': round(metric.loss),
                 });
                 const cityBranches = new Map((embeddedData.config_city_branches || []).map(row => [normalizeCity(row.cidade), row.filial]));
                 for (const [code, {client, node, metrics, branches}] of clients) {
@@ -618,7 +619,7 @@
                                 for (const field of Object.keys(values)) accumulated[field] += values[field];
                             }
                         }
-                        if (metric.goal || metric.actual || metric.volumeGoal || metric.weight || metric.bonus) {
+                        if (metric.goal || metric.actual || metric.volumeGoal || metric.weight || metric.bonus || metric.loss) {
                             sheets['Detalhe por PDV'].push({Filial: branch, ...co, ...promoter, Segmento: segment,
                                 'Código PDV': code, PDV: client.nomeCliente || client.razaoSocial || '', Cidade: client.cidade || '',
                                 ...columns(values)});
@@ -634,6 +635,7 @@
                     {Item: 'Metas', Descrição: goals.size ? 'Metas comerciais distribuídas por PDV no mês.' : 'Sem metas comerciais disponíveis para o mês selecionado.'},
                     {Item: 'Meta positivação', Descrição: 'Número de PDVs com meta de faturamento positiva no segmento.'},
                     {Item: 'Realizado', Descrição: 'Faturamento dos tipos 1 e 9. Positivação conta cada PDV com pelo menos R$ 1 em vendas no segmento.'},
+                    {Item: 'Bonificação e perda', Descrição: 'Bonificação: tipo 11. Perda: tipo 5. Ambos fora do faturamento.'},
                     {Item: 'Segmentos', Descrição: 'Geral, Salty, Foods e categorias se sobrepõem. Não some as linhas desses segmentos.'},
                     {Item: 'Carteira', Descrição: 'Vendas dos PDVs vinculados ao promotor, com hierarquia vigente na exportação. A filial segue o cadastro do PDV, com fallback para a filial única das vendas.'},
                 ], ...sheets}, 'Fechamento_Vendas_Promotores_' + month);
