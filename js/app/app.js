@@ -4724,6 +4724,12 @@
             }
         }
 
+        function getGoalRateioProductDescription(sale) {
+            // History rows carry the SKU, not its description. Use the product dimension.
+            const product = maps.produtos.get(window.normalizeKey(sale.PRODUTO));
+            return normalize(product?.descricao || sale.DESCRICAO || '');
+        }
+
         function distributeSellerGoal(sellerName, categoryId, newTotalValue, metric = 'fat') {
             // metric: 'fat' or 'vol'
             // categoryId: window.SUPPLIER_CODES.ELMA[0], window.SUPPLIER_CODES.VIRTUAL.TODDY, 'tonelada_elma', etc.
@@ -4764,7 +4770,6 @@
                     historyIds.forEach(id => {
                         const sale = optimizedData.historyById.get(id);
                         const codFor = String(sale.CODFOR);
-                        const desc = normalize(sale.DESCRICAO || '');
 
                         // Check against all target categories
                         targetCategories.forEach(subCat => {
@@ -4773,6 +4778,7 @@
                             else if (subCat === window.SUPPLIER_CODES.ELMA[1] && codFor === window.SUPPLIER_CODES.ELMA[1]) isMatch = true;
                             else if (subCat === window.SUPPLIER_CODES.ELMA[2] && codFor === window.SUPPLIER_CODES.ELMA[2]) isMatch = true;
                             else if (codFor === window.SUPPLIER_CODES.FOODS[0]) {
+                                const desc = getGoalRateioProductDescription(sale);
                                 if (subCat === window.SUPPLIER_CODES.VIRTUAL.TODDYNHO && desc.includes('TODDYNHO')) isMatch = true;
                                 else if (subCat === window.SUPPLIER_CODES.VIRTUAL.TODDY && desc.includes('TODDY') && !desc.includes('TODDYNHO')) isMatch = true;
                                 else if (subCat === window.SUPPLIER_CODES.VIRTUAL.QUAKER_KEROCOCO && (desc.includes('QUAKER') || desc.includes('KEROCOCO'))) isMatch = true;
@@ -7981,7 +7987,7 @@
                 } else {
                     if (codFor !== supplier) return false;
                     if (brand) {
-                        const desc = normalize(sale.DESCRICAO || '');
+                        const desc = getGoalRateioProductDescription(sale);
                         if (brand === 'TODDYNHO') {
                             if (!desc.includes('TODDYNHO')) return false;
                         } else if (brand === 'TODDY') {
@@ -8244,7 +8250,7 @@
 
                             // Special handling for broken down categories (FOODS)
                             if (codFor === window.SUPPLIER_CODES.FOODS[0]) {
-                                const desc = normalize(sale.DESCRICAO || '');
+                                const desc = getGoalRateioProductDescription(sale);
                                 if (desc.includes('TODDYNHO')) saleKey = window.SUPPLIER_CODES.VIRTUAL.TODDYNHO;
                                 else if (desc.includes('TODDY') && !desc.includes('TODDYNHO')) saleKey = window.SUPPLIER_CODES.VIRTUAL.TODDY;
                                 else if (desc.includes('QUAKER') || desc.includes('KEROCOCO')) saleKey = window.SUPPLIER_CODES.VIRTUAL.QUAKER_KEROCOCO;
@@ -8925,7 +8931,7 @@
                 else {
                     if (codFor !== supplier) return false;
                     if (brand) {
-                        const desc = normalize(sale.DESCRICAO || '');
+                        const desc = getGoalRateioProductDescription(sale);
                         if (brand === 'TODDYNHO') { if (!desc.includes('TODDYNHO')) return false; }
                         else if (brand === 'TODDY') { if (!desc.includes('TODDY') || desc.includes('TODDYNHO')) return false; }
                         else if (brand === 'QUAKER_KEROCOCO') { if (!desc.includes('QUAKER') && !desc.includes('KEROCOCO')) return false; }
