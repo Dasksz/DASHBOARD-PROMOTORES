@@ -8862,6 +8862,26 @@
             updateGoalsView();
         }
 
+        function getItaoGoalsReferenceMetrics(sales, months, divisor, includeSale, includeMix) {
+            const monthlyValues = Object.fromEntries(months.map(month => [month.key, 0]));
+            const products = new Set();
+            let fat = 0;
+            let vol = 0;
+            for (const sale of sales) {
+                if (!['1', '9'].includes(String(sale.TIPOVENDA)) || !includeSale(sale)) continue;
+                const value = Number(sale.VLVENDA) || 0;
+                fat += value;
+                vol += Number(sale.TOTPESOLIQ) || 0;
+                const date = parseDate(sale.DTPED);
+                if (!date) continue;
+                const key = `${date.getUTCFullYear()}-${date.getUTCMonth()}`;
+                if (!Object.hasOwn(monthlyValues, key)) continue;
+                monthlyValues[key] += value;
+                if (includeMix(sale)) products.add(`${sale.PRODUTO}_${key}`);
+            }
+            return {monthlyValues, avgFat: fat / divisor, avgVol: vol / divisor, mixPdv: products.size / 3};
+        }
+
         function updateGoalsView() {
             // Fix Autofill Garbage
             const codCliFilter = document.getElementById('goals-gv-codcli-filter');
@@ -9055,6 +9075,17 @@
                 };
                 // Add Mix PDV to Metric Object
                 metric.mixPdv = mixPdvAvg;
+
+                // Show the unsplit 3297 as reference, without changing the
+                // allocation, aggregate metrics, share, or stored goals.
+                if (codCli === '3297' && embeddedData.itaoGoalsReferenceHistory?.length) {
+                    Object.assign(metric, getItaoGoalsReferenceMetrics(
+                        embeddedData.itaoGoalsReferenceHistory, quarterMonths, divisor,
+                        sale => shouldIncludeSale(sale, currentGoalsSupplier, currentGoalsBrand),
+                        sale => currentGoalsSupplier !== 'ELMA_ALL' || window.SUPPLIER_CODES.ELMA.slice(0, 2).includes(String(sale.CODFOR))
+                    ));
+                    metric.itaoHistoryReference = true;
+                }
 
                 clientMetrics.push(metric);
 
@@ -9412,7 +9443,7 @@
                     // 🛡️ Sentinel: XSS Mitigation - Escape dynamic inputs generated for goalsGvTableBody
                     const rows = pageData.map(item => {
                         const monthCells = quarterMonths.map(m => `<td class="px-2 py-2 text-right text-slate-400 border-r border-white/10/50 text-[10px] bg-blue-900/5">${(item.monthlyValues[m.key] || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>`).join('');
-                        return `<tr class="hover:bg-white/5 group transition-colors border-b border-white/10"><td class="px-2 py-2 text-center border-r border-white/10 bg-glass text-xs text-slate-300">${window.escapeHtml(item.cod)}</td><td class="px-2 py-2 text-left border-r border-white/10 bg-glass text-xs font-bold text-white truncate max-w-[200px]" title="${window.escapeHtml(item.name)}">${window.escapeHtml((item.name || '').substring(0, 30))}</td><td class="px-2 py-2 text-left border-r border-white/10 bg-glass text-[10px] text-slate-400 uppercase">${window.escapeHtml(getFirstName(item.seller))}</td>${monthCells}<td class="px-2 py-2 text-right text-slate-300 font-medium bg-blue-900/10 border-r border-white/10/50 text-xs">${item.avgFat.toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td><td class="px-2 py-2 text-center text-blue-400 text-xs bg-blue-900/10 border-r border-white/10/50">${(item.shareFat * 100).toFixed(2)}%</td><td class="px-2 py-2 text-right font-bold text-blue-200 bg-blue-900/20 border-r border-white/10 text-xs">${item.metaFat.toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td><td class="px-2 py-2 text-right text-slate-300 font-medium bg-orange-900/10 border-r border-white/10/50 text-xs">${item.avgVol.toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2})} Kg</td><td class="px-2 py-2 text-center text-orange-400 text-xs bg-orange-900/10 border-r border-white/10/50">${(item.shareVol * 100).toFixed(2)}%</td><td class="px-2 py-2 text-right font-bold text-orange-200 bg-orange-900/20 border-r border-white/10 text-xs">${item.metaVol.toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2})} Kg</td><td class="px-2 py-2 text-center font-bold text-purple-300 bg-purple-900/10 text-xs">${(item.mixPdv || 0).toLocaleString('pt-BR', {minimumFractionDigits: 1, maximumFractionDigits: 1})}</td></tr>`;
+                        return `<tr class="hover:bg-white/5 group transition-colors border-b border-white/10"><td class="px-2 py-2 text-center border-r border-white/10 bg-glass text-xs text-slate-300">${window.escapeHtml(item.cod)}</td><td class="px-2 py-2 text-left border-r border-white/10 bg-glass text-xs font-bold text-white truncate max-w-[200px]" title="${window.escapeHtml(item.name)}">${window.escapeHtml((item.name || '').substring(0, 30))}${item.itaoHistoryReference ? '<span class="ml-1 text-slate-400" title="Histórico integral para consulta. O mesmo histórico já está repartido entre 541, 544 e 546 nos totais.">ⓘ</span>' : ''}</td><td class="px-2 py-2 text-left border-r border-white/10 bg-glass text-[10px] text-slate-400 uppercase">${window.escapeHtml(getFirstName(item.seller))}</td>${monthCells}<td class="px-2 py-2 text-right text-slate-300 font-medium bg-blue-900/10 border-r border-white/10/50 text-xs">${item.avgFat.toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td><td class="px-2 py-2 text-center text-blue-400 text-xs bg-blue-900/10 border-r border-white/10/50">${(item.shareFat * 100).toFixed(2)}%</td><td class="px-2 py-2 text-right font-bold text-blue-200 bg-blue-900/20 border-r border-white/10 text-xs">${item.metaFat.toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td><td class="px-2 py-2 text-right text-slate-300 font-medium bg-orange-900/10 border-r border-white/10/50 text-xs">${item.avgVol.toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2})} Kg</td><td class="px-2 py-2 text-center text-orange-400 text-xs bg-orange-900/10 border-r border-white/10/50">${(item.shareVol * 100).toFixed(2)}%</td><td class="px-2 py-2 text-right font-bold text-orange-200 bg-orange-900/20 border-r border-white/10 text-xs">${item.metaVol.toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2})} Kg</td><td class="px-2 py-2 text-center font-bold text-purple-300 bg-purple-900/10 text-xs">${(item.mixPdv || 0).toLocaleString('pt-BR', {minimumFractionDigits: 1, maximumFractionDigits: 1})}</td></tr>`;
                     }).join('');
                     goalsGvTableBody.innerHTML = rows;
                     if (paginationControls) {

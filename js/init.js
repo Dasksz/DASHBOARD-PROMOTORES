@@ -1274,6 +1274,7 @@
             if (lastSale === 0) lastSale = Date.now();
 
             detailed = window.allocateItaoDataset(detailed, clients);
+            const originalHistory = history;
             history = window.allocateItaoDataset(history, clients);
             // Orders use the same attribution as item sales (including pending orders).
             const orderColumns = Array.from(new Set((orders || []).flatMap(row => Object.keys(row))));
@@ -1528,7 +1529,22 @@
                 }
             }
 
+            // Keep an exact 3297 reference for the Metas table only, and only
+            // when the original client belongs to this user's filtered wallet.
+            const itaoGoalsReferenceHistory = [];
+            const visibleClientCodes = filteredClients.values['CODIGO_CLIENTE'] || filteredClients.values['Código'] || [];
+            if (history !== originalHistory && visibleClientCodes.some(code => normalizeKey(code) === '3297')) {
+                const raw = originalHistory.values;
+                const originalCodes = raw.CODCLI || raw.codcli || [];
+                const fields = ['CODFOR', 'PRODUTO', 'TIPOVENDA', 'DTPED', 'VLVENDA', 'TOTPESOLIQ'];
+                for (let i = 0; i < originalCodes.length; i++) {
+                    if (normalizeKey(originalCodes[i]) !== '3297') continue;
+                    itaoGoalsReferenceHistory.push(Object.fromEntries(fields.map(key => [key, (raw[key] || raw[key.toLowerCase()])?.[i]])));
+                }
+            }
+
             const embeddedData = {
+                itaoGoalsReferenceHistory,
                 detailed: filteredDetailed,
                 history: filteredHistory,
                 clients: filteredClients,
