@@ -4730,6 +4730,19 @@
             return normalize(product?.descricao || sale.DESCRICAO || '');
         }
 
+        function forEachGoalAllocationSale(clientCode, visit) {
+            // Unlike realized sales, the allocation belongs to the original 3297 portfolio.
+            const reference = clientCode === '3297' ? embeddedData.itaoGoalsReferenceHistory : null;
+            if (reference?.length) {
+                reference.forEach(visit);
+                return;
+            }
+            optimizedData.indices.history.byClient.get(normalizeKey(clientCode))?.forEach(id => {
+                const sale = optimizedData.historyById.get(id);
+                if (sale) visit(sale);
+            });
+        }
+
         function distributeSellerGoal(sellerName, categoryId, newTotalValue, metric = 'fat') {
             // metric: 'fat' or 'vol'
             // categoryId: window.SUPPLIER_CODES.ELMA[0], window.SUPPLIER_CODES.VIRTUAL.TODDY, 'tonelada_elma', etc.
@@ -4761,14 +4774,11 @@
 
             activeClients.forEach(client => {
                 const codCli = normalizeKey(String(client['Código'] || client['codigo_cliente']));
-                const historyIds = optimizedData.indices.history.byClient.get(normalizeKey(codCli));
 
                 if (!clientSubCatHistory.has(codCli)) clientSubCatHistory.set(codCli, new Map());
                 const subCatMap = clientSubCatHistory.get(codCli);
 
-                if (historyIds) {
-                    historyIds.forEach(id => {
-                        const sale = optimizedData.historyById.get(id);
+                forEachGoalAllocationSale(codCli, sale => {
                         const codFor = String(sale.CODFOR);
 
                         // Check against all target categories
@@ -4794,10 +4804,7 @@
                         });
 
 
-                    });
-
-
-                }
+                });
             });
 
             // 2. Distribute
@@ -4833,47 +4840,19 @@
                 });
             });
 
-            // --- TRAVA CLIENTE 3297 (APLICADA NA IMPORTAÇÃO DE PLANILHA/VENDEDOR) ---
-            const client3297 = globalClientGoals.get(normalizeKey('3297'));
-            if (client3297 && activeClients.some(c => normalizeKey(String(c['Código'] || c['codigo_cliente'])) === '3297')) {
-                const targetClients = ['541', '544', '546'].map(c => normalizeKey(c));
-                
-                targetCategories.forEach(subCat => {
-                    if (client3297.has(subCat)) {
-                        const goal3297 = client3297.get(subCat);
-                        
-                        // We recalculate and override the targets fractions explicitly 
-                        // because this function processes one seller/category at a time
-                        if ((metric === 'fat' && goal3297.fat > 0) || (metric === 'vol' && goal3297.vol > 0)) {
-                            const fractionFat = goal3297.fat / 3;
-                            const fractionVol = goal3297.vol / 3;
-
-                            targetClients.forEach(targetCodCli => {
-                                if (!globalClientGoals.has(targetCodCli)) {
-                                    globalClientGoals.set(targetCodCli, new Map());
-                                }
-                                const targetClientMap = globalClientGoals.get(targetCodCli);
-                                
-                                if (!targetClientMap.has(subCat)) {
-                                    targetClientMap.set(subCat, { fat: 0, vol: 0 });
-                                }
-                                
-                                const targetGoal = targetClientMap.get(subCat);
-                                if (metric === 'fat') {
-                                    // Use assignment = instead of += if we assume the seller has exclusive rights
-                                    // However, goals might accumulate if multiple updates hit. += is safer if it resets first, but distributeSellerGoal sets it globally.
-                                    // Wait, distributeSellerGoal currently assigns: target.fat = goalVal.
-                                    // But it runs PER SELLER. A client belongs to one seller in this context.
-                                    // So assigning the fraction directly is correct.
-                                    targetGoal.fat = fractionFat;
-                                } else {
-                                    targetGoal.vol = fractionVol;
-                                }
-                            });
-                            // Preserve the full source target as a reference; replicas are deduplicated in totals.
-                        }
+            // Keep the original goal and refresh its three display/portfolio copies, including zero targets.
+            const sourceGoals = globalClientGoals.get('3297');
+            if (sourceGoals && activeClients.some(c => normalizeKey(String(c['Código'] || c['codigo_cliente'])) === '3297')) {
+                for (const key of targetCategories) {
+                    const source = sourceGoals.get(key);
+                    if (!source) continue;
+                    for (const targetCode of ['541', '544', '546']) {
+                        if (!globalClientGoals.has(targetCode)) globalClientGoals.set(targetCode, new Map());
+                        const targetGoals = globalClientGoals.get(targetCode);
+                        if (!targetGoals.has(key)) targetGoals.set(key, {fat: 0, vol: 0});
+                        targetGoals.get(key)[metric] = source[metric] / 3;
                     }
-                });
+                }
             }
             // -----------------------------------------------------------------
 
@@ -5812,9 +5791,12 @@
                     }
                     const sellerGoals = goalsBySeller.get(rcaName);
 
-                    if (clientTotalFatGoal > 0) sellerGoals.totalFat += clientTotalFatGoal;
-                    if (clientTotalVolGoal > 0) sellerGoals.totalVol += clientTotalVolGoal;
-                    if (hasGoal) sellerGoals.totalPos += 1; // Count client as 1 target
+                    const countWithSource = filteredClientCodes.has('3297');
+                    const fatReplica = isItaoGoalReplica(codCli, goalKeys, 'fat', countWithSource, periodClientGoals);
+                    const volReplica = isItaoGoalReplica(codCli, goalKeys, 'vol', countWithSource, periodClientGoals);
+                    if (clientTotalFatGoal > 0 && !fatReplica) sellerGoals.totalFat += clientTotalFatGoal;
+                    if (clientTotalVolGoal > 0 && !volReplica) sellerGoals.totalVol += clientTotalVolGoal;
+                    if (hasGoal && !fatReplica) sellerGoals.totalPos += 1; // Count client as 1 target
                 }
             });
 
@@ -8180,10 +8162,10 @@
             return { clientMetrics, globalTotalAvgFat, globalTotalAvgVol };
         }
 
-        function isItaoGoalReplica(clientCode, keys, metric, sourceIsVisible = true) {
+        function isItaoGoalReplica(clientCode, keys, metric, sourceIsVisible = true, clientGoals = globalClientGoals) {
             if (!sourceIsVisible || !['541','544','546'].includes(normalizeKey(String(clientCode)))) return false;
-            const source = globalClientGoals.get(normalizeKey('3297'));
-            const target = globalClientGoals.get(normalizeKey(String(clientCode)));
+            const source = clientGoals.get(normalizeKey('3297'));
+            const target = clientGoals.get(normalizeKey(String(clientCode)));
             if (!source || !target) return false;
             const total = keys.reduce((sum,key) => sum + (Number(source.get(key)?.[metric]) || 0), 0);
             const replica = keys.reduce((sum,key) => sum + (Number(target.get(key)?.[metric]) || 0), 0);
@@ -8214,6 +8196,10 @@
 
             const filteredClients = getGoalsFilteredData();
             if (filteredClients.length === 0) return;
+            const clientCode = client => normalizeKey(String(client['Código'] || client['codigo_cliente']));
+            const sourceInRateio = filteredClients.some(client => clientCode(client) === '3297');
+            // The three store rows are mirrors when the original is part of the same allocation.
+            const rateioClients = sourceInRateio ? filteredClients.filter(client => !['541', '544', '546'].includes(clientCode(client))) : filteredClients;
 
             let keysToProcess = [];
             if (currentGoalsSupplier === 'PEPSICO_ALL') {
@@ -8231,18 +8217,15 @@
             let totalDenominator = 0;
             const distributionMap = new Map(); // Map<ClientCod, Map<Key, AvgValue>>
 
-            filteredClients.forEach(client => {
+            rateioClients.forEach(client => {
                 const codCli = normalizeKey(String(client['Código'] || client['codigo_cliente']));
-                const clientHistoryIds = optimizedData.indices.history.byClient.get(normalizeKey(codCli));
 
                 if (!distributionMap.has(codCli)) distributionMap.set(codCli, new Map());
                 const clientMap = distributionMap.get(codCli);
 
                 keysToProcess.forEach(targetKey => {
                     let sumVal = 0;
-                    if (clientHistoryIds) {
-                        clientHistoryIds.forEach(id => {
-                            const sale = optimizedData.historyById.get(id);
+                    forEachGoalAllocationSale(codCli, sale => {
 
                             // Check if sale belongs to targetKey
                             let saleKey = String(sale.CODFOR);
@@ -8263,10 +8246,7 @@
                                     else sumVal += sale.TOTPESOLIQ;
                                 }
                             }
-                        });
-
-
-                    }
+                    });
 
                     // Apply divisor
                     let avg = sumVal / QUARTERLY_DIVISOR;
@@ -8280,7 +8260,7 @@
             });
 
             // 2. Distribute
-            filteredClients.forEach(client => {
+            rateioClients.forEach(client => {
                 const codCli = normalizeKey(String(client['Código'] || client['codigo_cliente']));
                 const clientMap = distributionMap.get(codCli);
 
@@ -8292,7 +8272,7 @@
                     let share = totalDenominator > 0 ? (avg / totalDenominator) : 0;
 
                     if (totalDenominator === 0) {
-                         const totalItems = filteredClients.length * keysToProcess.length;
+                         const totalItems = rateioClients.length * keysToProcess.length;
                          if (totalItems > 0) share = 1 / totalItems;
                     }
 
@@ -9620,6 +9600,7 @@
 
             if (quarterMonths.length === 0) identifyQuarterMonths();
             const filteredClients = getGoalsSvFilteredData();
+            const sourceInSummary = filteredClients.some(client => normalizeKey(String(client['Código'] || client['codigo_cliente'])) === '3297');
 
             // Define Column Blocks (Metrics Config)
             const svColumns = [
@@ -9754,8 +9735,8 @@
                         if (cGoals.has(cacheKey)) { const g = cGoals.get(cacheKey); metaFat = g.fat; metaVol = g.vol; }
                     }
 
-                    sData.metaFat += metaFat;
-                    sData.metaVol += metaVol;
+                    if (!isItaoGoalReplica(codCli, [cat.id], 'fat', sourceInSummary)) sData.metaFat += metaFat;
+                    if (!isItaoGoalReplica(codCli, [cat.id], 'vol', sourceInSummary)) sData.metaVol += metaVol;
                     sData.metaPos += metaPos;
                     sData.avgVol += avgVol;
                     sData.avgFat += avgFat;
