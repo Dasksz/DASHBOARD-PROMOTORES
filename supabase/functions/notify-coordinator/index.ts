@@ -475,10 +475,41 @@ serve(async (req) => {
     const checkInTime = formatBRT(record.created_at).timeStr;
     const checkOutTime = record.checkout_at ? formatBRT(record.checkout_at).timeStr : '--:--';
 
-    // Parsing Survey Answers Table
+    // Keep the existing notification audience and render versioned answers by question.
+    const checkoutSurvey = answers.questionario_checkout?.versao === 2 ? answers.questionario_checkout : null;
+    const checkoutLabels: Record<string, string> = {
+        disponibilidade: 'Disponibilidade', exposicao: 'Exposição', validade: 'Validade', preco: 'Preço',
+        espaco_concorrencia: 'Espaço x concorrência', checkout: 'Checkout', mix: 'Mix',
+        pontos_extras: 'Pontos extras', relacao_loja: 'Relação com a loja'
+    };
+    const opportunityLabels: Record<string, string> = {
+        ruptura: 'Corrigir ruptura', espaco_frentes: 'Ganhar espaço ou frentes', ponto_extra: 'Conquistar ponto extra',
+        itens_categorias: 'Incluir itens ou categorias que faltam', preco_etiqueta: 'Ajustar preço ou etiqueta',
+        vencimento: 'Produtos perto do vencimento', relacao_loja: 'Melhorar relação com a loja',
+        nenhuma: 'Nenhuma oportunidade no momento'
+    };
+    const legacySurveyKeys = ['estado_gondola', 'tipo_rack', 'tem_secao', 'tem_checkout', 'tem_correlatos_bebidas',
+        'tem_correlatos_molho', 'tem_correlatos_biscoito', 'tem_ilha', 'tem_ponto_extra'];
+    const escSurveyText = (value: unknown) => String(value ?? '').replace(/[&<>"']/g, char =>
+        ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'} as Record<string, string>)[char]);
     let answersRows = '';
+    if (checkoutSurvey) {
+        const formatScore = (value: unknown) => value === 'nao_se_aplica' ? 'Não se aplica'
+            : value === 'nao_verificado' ? 'Não foi possível verificar' : escSurveyText(value);
+        const rows = Object.entries(checkoutLabels).map(([key, label]) => [label, formatScore(checkoutSurvey.notas?.[key])]);
+        if (Array.isArray(checkoutSurvey.oportunidades)) {
+            rows.push(['Oportunidades', checkoutSurvey.oportunidades
+                .filter((key: string) => Object.hasOwn(opportunityLabels, key)).map((key: string) => opportunityLabels[key]).join('; ')]);
+        }
+        if (checkoutSurvey.descricao) rows.push(['Descrição', escSurveyText(checkoutSurvey.descricao)]);
+        answersRows = rows.map(([label, value]) => `<tr style="border-bottom: 1px solid #e2e8f0;">
+            <td style="padding: 12px 16px; color: #475569;">${label}</td>
+            <td style="padding: 12px 16px; color: #1e293b; font-weight: 500;">${value}</td>
+        </tr>`).join('');
+    }
     if (answers && typeof answers === 'object' && Object.keys(answers).length > 0) {
         for (const [key, value] of Object.entries(answers)) {
+            if (key === 'questionario_checkout' || (checkoutSurvey && legacySurveyKeys.includes(key))) continue;
             const questionLabel = key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
             let displayValue = String(value);
 

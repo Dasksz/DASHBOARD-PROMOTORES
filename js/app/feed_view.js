@@ -873,7 +873,7 @@ const FeedVisitas = (() => {
                     } catch (e) {}
                     
                     if (respostasObj) {
-                        observacoesTexto = respostasObj.observacoes || visit.observacao || '';
+                        observacoesTexto = respostasObj.questionario_checkout?.descricao || respostasObj.observacoes || visit.observacao || '';
                     }
 
                     // Handling photo array from answers
@@ -1302,7 +1302,11 @@ const FeedVisitas = (() => {
                 if (respostasObj && typeof respostasObj === 'object') {
                     const chavesOcultas = ['fotos', 'is_off_route', 'observacoes'];
                     let respostasFormatadas = [];
+                    const checkoutSummary = window.PrimeCheckoutSurvey?.summary(respostasObj.questionario_checkout) || [];
+                    const oldSurveyKeys = ['estado_gondola', 'tipo_rack', 'tem_secao', 'tem_checkout', 'tem_correlatos_bebidas',
+                        'tem_correlatos_molho', 'tem_correlatos_biscoito', 'tem_ilha', 'tem_ponto_extra'];
                     for (const [key, value] of Object.entries(respostasObj)) {
+                        if (key === 'questionario_checkout' || (checkoutSummary.length && oldSurveyKeys.includes(key))) continue;
                         // Ignorar chaves ocultas e fotos
                         if (chavesOcultas.includes(key) || key.toLowerCase().includes('foto')) continue;
                         
@@ -1325,6 +1329,9 @@ const FeedVisitas = (() => {
                         respostasFormatadas.push(`<div class="flex justify-between items-center py-1 border-b border-slate-700/30 last:border-0"><span class="text-slate-400 text-xs font-medium">${window.escapeHtml(label)}:</span> <span class="text-xs font-semibold">${valStr}</span></div>`);
                     }
 
+                    for (const [label, value] of checkoutSummary) {
+                        respostasFormatadas.push(`<div class="flex justify-between items-start gap-3 py-1 border-b border-slate-700/30"><span class="text-slate-400 text-xs font-medium">${window.escapeHtml(label)}:</span> <span class="text-right text-slate-200 text-xs font-semibold">${window.escapeHtml(value)}</span></div>`);
+                    }
                     if (respostasFormatadas.length > 0) {
                         resumoRespostasHtml = `
                             <div class="mt-2">

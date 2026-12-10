@@ -3725,7 +3725,7 @@
 <div id="modal-relatorio" class="modal-overlay hidden z-[3000]">
     <div class="bg-modal-content max-w-lg w-full m-4 p-6 rounded-2xl shadow-2xl border border-slate-700 glass-panel max-h-[90vh] overflow-y-auto custom-scrollbar">
         <div class="flex justify-between items-start mb-6 border-b border-slate-800 pb-4">
-            <h3 class="text-xl font-bold text-white">Relatório de Visita</h3>
+            <h3 class="text-xl font-bold text-white">Relatório de Checkout</h3>
             <button aria-label="Fechar" class="text-slate-400 hover:text-white transition-colors focus-visible:ring-2 focus-visible:ring-[#FF5E00] focus-visible:outline-none focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900" onclick="closeResearchModal()">
                 <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
             </button>
@@ -3734,150 +3734,14 @@
             <input type="hidden" id="visita-atual-id" name="visita_id">
             <p class="text-xs text-blue-400 bg-blue-900/20 p-3 rounded-lg flex items-center gap-2">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                <span id="visita-prefill-notice">Preencha e salve a pesquisa desta visita antes do checkout.</span>
+                <span id="visita-prefill-notice">Responda às perguntas 1 a 10 e anexe pelo menos uma foto para finalizar a visita.</span>
             </p>
 
-            <div class="space-y-2">
-                <label class="block text-sm font-bold text-slate-300">Estado da Gôndola:</label>
-                <select name="estado_gondola" id="estado_gondola" aria-label="Estado da Gôndola" required class="w-full glass-input border border-slate-600 rounded-lg p-3 text-white focus:ring-2 focus:ring-[#FF5E00] focus-visible:ring-2 focus-visible:ring-[#FF5E00] focus-visible:outline-none focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900">
-                    <option value="Excelente">Excelente</option>
-                    <option value="Boa">Boa</option>
-                    <option value="Bagunçada">Bagunçada</option>
-                    <option value="Critica">Crítica</option>
-                </select>
-            </div>
+            <div id="checkout-survey-questions" class="space-y-6"></div>
 
-            <div class="pt-4 border-t border-slate-800">
-                <h4 class="text-sm font-bold text-slate-400 uppercase mb-3">Check-in Elma Chips</h4>
-                <div class="space-y-4">
-                    <!-- 1. Tipo de Rack -->
-                    <div>
-                        <label class="block text-sm font-medium text-slate-300 mb-1">Qual tipo de Rack da Elma Chips?</label>
-                        <div class="relative" id="rack-multiselect-container">
-                            <input type="hidden" name="tipo_rack" id="tipo_rack_hidden">
-                            <button type="button" id="rack-multiselect-btn" class="w-full glass-panel rounded-lg p-3 text-white text-left flex justify-between items-center focus:ring-2 focus:ring-[#FF5E00] hover:bg-white/5 transition-colors focus-visible:ring-2 focus-visible:ring-[#FF5E00] focus-visible:outline-none focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900">
-                                <span id="rack-multiselect-text" class="truncate text-slate-400">Selecione...</span>
-                                <svg class="w-4 h-4 text-slate-500 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
-                            </button>
-                            <div id="rack-multiselect-dropdown" class="hidden absolute z-50 w-full mt-1 glass-panel rounded-lg shadow-xl max-h-60 overflow-y-auto custom-scrollbar">
-                                <!-- Options injected by JS -->
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Helper to create Yes/No structure -->
-                    <div class="grid grid-cols-1 gap-4">
-                        <!-- 2. Seção -->
-                        <div class="flex flex-col gap-2 bg-glass p-3 rounded-lg border border-slate-700/50">
-                            <label class="text-sm font-medium text-slate-300">Tem seção de Elma Chips?</label>
-                            <div class="flex gap-4">
-                                <label class="flex items-center gap-2 cursor-pointer">
-                                    <input type="radio" name="tem_secao" value="Sim" class="w-4 h-4 text-[#FF5E00] bg-slate-700 border-slate-600 focus:ring-[#FF5E00] focus-visible:ring-2 focus-visible:ring-[#FF5E00] focus-visible:outline-none focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900">
-                                    <span class="text-slate-300 text-sm">Sim</span>
-                                </label>
-                                <label class="flex items-center gap-2 cursor-pointer">
-                                    <input type="radio" name="tem_secao" value="Nao" checked class="w-4 h-4 text-[#FF5E00] bg-slate-700 border-slate-600 focus:ring-[#FF5E00] focus-visible:ring-2 focus-visible:ring-[#FF5E00] focus-visible:outline-none focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900">
-                                    <span class="text-slate-300 text-sm">Não</span>
-                                </label>
-                            </div>
-                        </div>
-
-                        <!-- 3. Checkout 50% -->
-                        <div class="flex flex-col gap-2 bg-glass p-3 rounded-lg border border-slate-700/50">
-                            <label class="text-sm font-medium text-slate-300">Tem 50% do Checkout?</label>
-                            <div class="flex gap-4">
-                                <label class="flex items-center gap-2 cursor-pointer">
-                                    <input type="radio" name="tem_checkout" value="Sim" class="w-4 h-4 text-[#FF5E00] bg-slate-700 border-slate-600 focus:ring-[#FF5E00] focus-visible:ring-2 focus-visible:ring-[#FF5E00] focus-visible:outline-none focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900">
-                                    <span class="text-slate-300 text-sm">Sim</span>
-                                </label>
-                                <label class="flex items-center gap-2 cursor-pointer">
-                                    <input type="radio" name="tem_checkout" value="Nao" checked class="w-4 h-4 text-[#FF5E00] bg-slate-700 border-slate-600 focus:ring-[#FF5E00] focus-visible:ring-2 focus-visible:ring-[#FF5E00] focus-visible:outline-none focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900">
-                                    <span class="text-slate-300 text-sm">Não</span>
-                                </label>
-                            </div>
-                        </div>
-
-                        <!-- 4. Correlatos Bebidas -->
-                        <div class="flex flex-col gap-2 bg-glass p-3 rounded-lg border border-slate-700/50">
-                            <label class="text-sm font-medium text-slate-300">Tem Correlatos Seção de Bebidas?</label>
-                            <div class="flex gap-4">
-                                <label class="flex items-center gap-2 cursor-pointer">
-                                    <input type="radio" name="tem_correlatos_bebidas" value="Sim" class="w-4 h-4 text-[#FF5E00] bg-slate-700 border-slate-600 focus:ring-[#FF5E00] focus-visible:ring-2 focus-visible:ring-[#FF5E00] focus-visible:outline-none focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900">
-                                    <span class="text-slate-300 text-sm">Sim</span>
-                                </label>
-                                <label class="flex items-center gap-2 cursor-pointer">
-                                    <input type="radio" name="tem_correlatos_bebidas" value="Nao" checked class="w-4 h-4 text-[#FF5E00] bg-slate-700 border-slate-600 focus:ring-[#FF5E00] focus-visible:ring-2 focus-visible:ring-[#FF5E00] focus-visible:outline-none focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900">
-                                    <span class="text-slate-300 text-sm">Não</span>
-                                </label>
-                            </div>
-                        </div>
-
-                        <!-- 5. Correlatos Molho -->
-                        <div class="flex flex-col gap-2 bg-glass p-3 rounded-lg border border-slate-700/50">
-                            <label class="text-sm font-medium text-slate-300">Tem Correlatos Seção de Molho?</label>
-                            <div class="flex gap-4">
-                                <label class="flex items-center gap-2 cursor-pointer">
-                                    <input type="radio" name="tem_correlatos_molho" value="Sim" class="w-4 h-4 text-[#FF5E00] bg-slate-700 border-slate-600 focus:ring-[#FF5E00] focus-visible:ring-2 focus-visible:ring-[#FF5E00] focus-visible:outline-none focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900">
-                                    <span class="text-slate-300 text-sm">Sim</span>
-                                </label>
-                                <label class="flex items-center gap-2 cursor-pointer">
-                                    <input type="radio" name="tem_correlatos_molho" value="Nao" checked class="w-4 h-4 text-[#FF5E00] bg-slate-700 border-slate-600 focus:ring-[#FF5E00] focus-visible:ring-2 focus-visible:ring-[#FF5E00] focus-visible:outline-none focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900">
-                                    <span class="text-slate-300 text-sm">Não</span>
-                                </label>
-                            </div>
-                        </div>
-
-                        <!-- 6. Correlatos Biscoito -->
-                        <div class="flex flex-col gap-2 bg-glass p-3 rounded-lg border border-slate-700/50">
-                            <label class="text-sm font-medium text-slate-300">Tem Correlatos Seção de Biscoito?</label>
-                            <div class="flex gap-4">
-                                <label class="flex items-center gap-2 cursor-pointer">
-                                    <input type="radio" name="tem_correlatos_biscoito" value="Sim" class="w-4 h-4 text-[#FF5E00] bg-slate-700 border-slate-600 focus:ring-[#FF5E00] focus-visible:ring-2 focus-visible:ring-[#FF5E00] focus-visible:outline-none focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900">
-                                    <span class="text-slate-300 text-sm">Sim</span>
-                                </label>
-                                <label class="flex items-center gap-2 cursor-pointer">
-                                    <input type="radio" name="tem_correlatos_biscoito" value="Nao" checked class="w-4 h-4 text-[#FF5E00] bg-slate-700 border-slate-600 focus:ring-[#FF5E00] focus-visible:ring-2 focus-visible:ring-[#FF5E00] focus-visible:outline-none focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900">
-                                    <span class="text-slate-300 text-sm">Não</span>
-                                </label>
-                            </div>
-                        </div>
-
-                        <!-- 7. Ilha Elma Chips -->
-                        <div class="flex flex-col gap-2 bg-glass p-3 rounded-lg border border-slate-700/50">
-                            <label class="text-sm font-medium text-slate-300">Ilha de Elma Chips na loja?</label>
-                            <div class="flex gap-4">
-                                <label class="flex items-center gap-2 cursor-pointer">
-                                    <input type="radio" name="tem_ilha" value="Sim" class="w-4 h-4 text-[#FF5E00] bg-slate-700 border-slate-600 focus:ring-[#FF5E00] focus-visible:ring-2 focus-visible:ring-[#FF5E00] focus-visible:outline-none focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900">
-                                    <span class="text-slate-300 text-sm">Sim</span>
-                                </label>
-                                <label class="flex items-center gap-2 cursor-pointer">
-                                    <input type="radio" name="tem_ilha" value="Nao" checked class="w-4 h-4 text-[#FF5E00] bg-slate-700 border-slate-600 focus:ring-[#FF5E00] focus-visible:ring-2 focus-visible:ring-[#FF5E00] focus-visible:outline-none focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900">
-                                    <span class="text-slate-300 text-sm">Não</span>
-                                </label>
-                            </div>
-                        </div>
-
-                        <!-- 8. Ponto Extra -->
-                        <div class="flex flex-col gap-2 bg-glass p-3 rounded-lg border border-slate-700/50">
-                            <label class="text-sm font-medium text-slate-300">Tem Ponto Extra na loja?</label>
-                            <div class="flex gap-4">
-                                <label class="flex items-center gap-2 cursor-pointer">
-                                    <input type="radio" name="tem_ponto_extra" value="Sim" class="w-4 h-4 text-[#FF5E00] bg-slate-700 border-slate-600 focus:ring-[#FF5E00] focus-visible:ring-2 focus-visible:ring-[#FF5E00] focus-visible:outline-none focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900">
-                                    <span class="text-slate-300 text-sm">Sim</span>
-                                </label>
-                                <label class="flex items-center gap-2 cursor-pointer">
-                                    <input type="radio" name="tem_ponto_extra" value="Nao" checked class="w-4 h-4 text-[#FF5E00] bg-slate-700 border-slate-600 focus:ring-[#FF5E00] focus-visible:ring-2 focus-visible:ring-[#FF5E00] focus-visible:outline-none focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900">
-                                    <span class="text-slate-300 text-sm">Não</span>
-                                </label>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-                        <!-- FOTOS DA VISITA (MULTIPLE UPLOAD) -->
             <div class="space-y-4 pt-4 border-t border-slate-800">
-                <h4 class="text-sm font-bold text-slate-400 uppercase">Fotos da Visita</h4>
+                <h4 class="text-sm font-bold text-slate-400 uppercase">Fotos da Visita (obrigatório)</h4>
+                <p class="text-sm text-slate-400">Anexe pelo menos uma foto, mesmo se deixar a descrição em branco.</p>
                 
                 <div id="visita-fotos-salvas" class="flex flex-wrap gap-2" aria-label="Fotos já salvas nesta visita"></div>
                 <!-- Tipo de Foto Toggle -->
@@ -3934,15 +3798,9 @@
                 
             </div>
 
-            <div class="space-y-2">
-                <label for="visita-observacoes" class="block text-sm font-bold text-slate-300">Observações:</label>
-                <p id="visita-observacoes-ajuda" class="text-xs text-slate-400">Se houver observações, anexe pelo menos uma foto para finalizar a pesquisa.</p>
-                <textarea id="visita-observacoes" aria-describedby="visita-observacoes-ajuda" name="observacoes" rows="3" class="w-full glass-input border border-slate-600 rounded-lg p-3 text-white focus:ring-2 focus:ring-[#FF5E00] focus-visible:ring-2 focus-visible:ring-[#FF5E00] focus-visible:outline-none focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900" placeholder="Alguma observação importante?" aria-label="Observações"></textarea>
-            </div>
-
             <button type="submit" class="w-full bg-[#FF5E00] hover:bg-[#CC4A00] text-white font-bold py-3 px-4 rounded-xl shadow-lg transition-transform active:scale-95 flex items-center justify-center gap-2 focus-visible:ring-2 focus-visible:ring-[#FF5E00] focus-visible:outline-none focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
-                Salvar e Enviar
+                Finalizar checkout
             </button>
         </form>
     </div>
@@ -3986,20 +3844,6 @@
 
         <!-- Action Menu List -->
         <div class="p-6 pt-2 space-y-2.5">
-            <!-- Pesquisa -->
-            <button id="btn-acao-pesquisa" class="hidden w-full group flex items-center justify-between p-3.5 rounded-2xl bg-glass hover:glass-panel border border-transparent hover:border-slate-700 transition-all text-left focus-visible:ring-2 focus-visible:ring-[#FF5E00] focus-visible:outline-none focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900">
-                <div class="flex items-center gap-3.5">
-                    <div class="p-2.5 bg-orange-500/10 rounded-xl text-orange-400 group-hover:bg-orange-500 group-hover:text-white transition-colors shadow-sm">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path></svg>
-                    </div>
-                    <div>
-                        <span class="block text-sm font-bold text-slate-200 group-hover:text-white transition-colors">Pesquisa</span>
-                        <span class="block text-[11px] text-slate-500 group-hover:text-slate-400 transition-colors">Preencher formulário</span>
-                    </div>
-                </div>
-                <svg class="w-4 h-4 text-slate-600 group-hover:text-slate-400 transform group-hover:translate-x-1 transition-all" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
-            </button>
-
             <!-- Detalhes -->
             <button id="btn-acao-detalhes" class="w-full group flex items-center justify-between p-3.5 rounded-2xl bg-glass hover:glass-panel border border-transparent hover:border-slate-700 transition-all text-left focus-visible:ring-2 focus-visible:ring-[#FF5E00] focus-visible:outline-none focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900">
                 <div class="flex items-center gap-3.5">
@@ -4793,6 +4637,7 @@
 <script src="js/app/wallet-review.js" defer></script>
 <script src="js/home-layout.js" defer></script>
 <script src="js/app/catalog-visibility.js?v=20261028" defer></script>
+<script src="js/app/checkout-survey.js?v=20261210-photo-required" defer></script>
 <script src="js/init.js?v=20261208-itao-goals-reference" defer></script>
 <script>
     function toggleMetaSection(contentId, chevronId) {
@@ -4913,7 +4758,7 @@
         }
     };
 </script>
-<script src="js/app/feed_view.js?v=9"></script>
+<script src="js/app/feed_view.js?v=20261210-checkout"></script>
 </body>
 </html>
 

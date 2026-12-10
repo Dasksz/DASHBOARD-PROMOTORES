@@ -21289,17 +21289,6 @@ const supervisorGroups = new Map();
                 return report;
             }
 
-    // --- RACK MULTI-SELECT COMPONENT ---
-    const RACK_OPTIONS = [
-        "Mini Lego", "Lego 4C", "Lego 4C Smart", "4C Arramado", "5C", "6C",
-        "7C - P", "7C - M", "7C - G", "8C", "Ilha Quadrada", "Giratório",
-        "Carrossel", "Rack de Amendoim", "Gaiola", "Botadeiro", "Rack Toddynho", "Checkout Torre",
-        "Checkout Torre Dupla", "Rack Ultra 4C", "Checkout Ultra", "Ciranda Torcida", "Rack Toddynho", "Modular Torcida", "Nenhum"
-    ];
-
-    let selectedRackOptions = new Set();
-
-
     // Compress once, before preview/upload. Never fall back to sending the original.
     async function compressImage(file) {
         if (!file || !file.type.startsWith('image/')) throw new Error('Selecione uma imagem válida.');
@@ -21485,113 +21474,7 @@ const supervisorGroups = new Map();
         if (preview) preview.classList.add('hidden');
     }
 
-    function initRackMultiSelect() {
-        const container = document.getElementById('rack-multiselect-container');
-        const btn = document.getElementById('rack-multiselect-btn');
-        const dropdown = document.getElementById('rack-multiselect-dropdown');
-        const input = document.getElementById('tipo_rack_hidden');
 
-        if (!container || !btn || !dropdown || !input) return;
-
-        // Populate Dropdown
-        dropdown.innerHTML = '';
-        RACK_OPTIONS.forEach(opt => {
-            const div = document.createElement('div');
-            div.className = 'flex justify-between items-center p-3 hover:bg-slate-700 cursor-pointer transition-colors border-b border-slate-700/50 last:border-0';
-            div.dataset.value = opt;
-            div.innerHTML = `
-                <span class="text-sm text-white select-none">${window.escapeHtml(opt)}</span>
-                <svg class="w-4 h-4 text-white hidden check-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path></svg>
-            `;
-
-            div.onclick = (e) => {
-                e.stopPropagation();
-                toggleRackOption(opt, div);
-            };
-            dropdown.appendChild(div);
-        });
-
-        // Toggle Dropdown
-        btn.onclick = (e) => {
-            e.stopPropagation();
-            dropdown.classList.toggle('hidden');
-            const svg = btn.querySelector('svg:last-child');
-            if (svg) svg.classList.toggle('rotate-180');
-        };
-
-        // Close on click outside
-        document.addEventListener('click', (e) => {
-            if (!container.contains(e.target)) {
-                dropdown.classList.add('hidden');
-                const svg = btn.querySelector('svg:last-child'); // The arrow
-                if (svg) svg.classList.remove('rotate-180');
-            }
-        });
-    }
-
-    function toggleRackOption(value, element) {
-        if (selectedRackOptions.has(value)) {
-            selectedRackOptions.delete(value);
-            element.classList.remove('bg-[#FF5E00]');
-            element.querySelector('.check-icon').classList.add('hidden');
-        } else {
-            selectedRackOptions.add(value);
-            element.classList.add('bg-[#FF5E00]');
-            element.querySelector('.check-icon').classList.remove('hidden');
-        }
-        updateRackInputState();
-    }
-
-    function updateRackInputState() {
-        const input = document.getElementById('tipo_rack_hidden');
-        const textLabel = document.getElementById('rack-multiselect-text');
-
-        const selected = Array.from(selectedRackOptions);
-        input.value = selected.join(', ');
-
-        if (selected.length === 0) {
-            textLabel.textContent = 'Selecione...';
-            textLabel.classList.add('text-slate-400');
-            textLabel.classList.remove('text-white');
-        } else if (selected.length === 1) {
-            textLabel.textContent = selected[0];
-            textLabel.classList.remove('text-slate-400');
-            textLabel.classList.add('text-white');
-        } else {
-            textLabel.textContent = `${selected.length} selecionados`;
-            textLabel.classList.remove('text-slate-400');
-            textLabel.classList.add('text-white');
-        }
-    }
-
-    function resetRackMultiSelect(initialValueString = '') {
-        selectedRackOptions.clear();
-
-        // Parse initial value
-        if (initialValueString) {
-            // Split by comma and trim
-            const parts = initialValueString.split(',').map(s => s.trim());
-            parts.forEach(p => {
-                if (RACK_OPTIONS.includes(p)) selectedRackOptions.add(p);
-            });
-        }
-
-        // Sync UI
-        const dropdown = document.getElementById('rack-multiselect-dropdown');
-        if (dropdown) {
-            Array.from(dropdown.children).forEach(div => {
-                const val = div.dataset.value;
-                if (selectedRackOptions.has(val)) {
-                    div.classList.add('bg-[#FF5E00]');
-                    div.querySelector('.check-icon').classList.remove('hidden');
-                } else {
-                    div.classList.remove('bg-[#FF5E00]');
-                    div.querySelector('.check-icon').classList.add('hidden');
-                }
-            });
-        }
-        updateRackInputState();
-    }
 
     // --- WALLET MANAGEMENT LOGIC ---
     let isWalletInitialized = false;
@@ -23819,7 +23702,9 @@ const supervisorGroups = new Map();
 
 
                 const hasVisit = !!todaysVisit;
-                const hasSurvey = hasVisit && hasVisitSurvey(todaysVisit.respostas);
+                const hasSurvey = hasVisit && (todaysVisit.checkout_at
+                    ? hasVisitSurvey(todaysVisit.respostas)
+                    : window.PrimeCheckoutSurvey.valid(todaysVisit.respostas?.questionario_checkout));
                 const visitedThisMonth = clientVisits.length > 0;
 
                 if (hasVisit) visitedCount++;
@@ -24956,13 +24841,14 @@ const supervisorGroups = new Map();
     // --- VISITAS LOGIC ---
     const VISIT_SURVEY_FIELDS = ['tem_secao', 'tem_checkout', 'tem_correlatos_bebidas', 'tem_correlatos_molho', 'tem_correlatos_biscoito', 'tem_ilha', 'tem_ponto_extra'];
     function hasVisitSurvey(answers) {
-        return !!answers && ['Excelente', 'Boa', 'Bagunçada', 'Critica'].includes(answers.estado_gondola)
-            && VISIT_SURVEY_FIELDS.every(key => ['Sim', 'Nao'].includes(answers[key]));
+        return window.PrimeCheckoutSurvey.valid(answers?.questionario_checkout) || (!!answers && ['Excelente', 'Boa', 'Bagunçada', 'Critica'].includes(answers.estado_gondola)
+            && VISIT_SURVEY_FIELDS.every(key => ['Sim', 'Nao'].includes(answers[key])));
     }
     const uploadedVisitPhotos = new WeakMap();
     let savedVisitPhotos = [];
     let surveyLoadSequence = 0;
     let pendingVisitPhotoJobs = 0;
+    let checkoutSubmitting = false;
     let visitaAbertaId = null;
     let clienteEmVisitaId = null; // Storing Client Code (text) to match our usage
     let currentActionClientCode = null; // For the modal context
@@ -25062,7 +24948,6 @@ const supervisorGroups = new Map();
         // Get Buttons
         const btnCheckIn = document.getElementById('btn-acao-checkin');
         const btnCheckOut = document.getElementById('btn-acao-checkout');
-        const btnPesquisa = document.getElementById('btn-acao-pesquisa');
         const btnDetalhes = document.getElementById('btn-acao-detalhes');
         const btnGeo = document.getElementById('btn-acao-geo');
 
@@ -25076,7 +24961,6 @@ const supervisorGroups = new Map();
                 // This is the active visit
                 btnCheckIn.classList.add('hidden');
                 btnCheckOut.classList.remove('hidden');
-                btnPesquisa.classList.remove('hidden');
 
                 statusText.textContent = 'Em Andamento';
                 statusText.className = 'text-sm font-bold text-green-400 animate-pulse';
@@ -25088,7 +24972,6 @@ const supervisorGroups = new Map();
                 btnCheckIn.disabled = true;
                 btnCheckIn.innerHTML = `<span class="text-xs">Finalize a visita anterior (${window.escapeHtml(normOpen)})</span>`;
                 btnCheckOut.classList.add('hidden');
-                btnPesquisa.classList.add('hidden');
 
                 statusText.textContent = 'Outra Visita Ativa';
                 statusText.className = 'text-sm font-bold text-orange-400';
@@ -25104,7 +24987,6 @@ const supervisorGroups = new Map();
                 Check-in
             `;
             btnCheckOut.classList.add('hidden');
-            btnPesquisa.classList.add('hidden');
 
             statusText.textContent = 'Não Iniciada';
             statusText.className = 'text-sm font-bold text-slate-400';
@@ -25122,8 +25004,7 @@ const supervisorGroups = new Map();
         };
 
         bind(btnCheckIn, () => fazerCheckIn(currentActionClientCode));
-        bind(btnCheckOut, () => fazerCheckOut());
-        bind(btnPesquisa, () => abrirPesquisa());
+        bind(btnCheckOut, () => abrirPesquisa());
         bind(btnGeo, () => openGeoUpdateModal());
         bind(btnDetalhes, () => {
             // Keep Action Modal open in background to prevent blinking/state loss
@@ -25271,23 +25152,15 @@ const supervisorGroups = new Map();
             const distance = checkInDistanceMeters(latitude, longitude, result.data);
             if (distance > 100) {
                 await openGeoUpdateModal({ clientCode: code, position, existingCoord: result.data, distance, afterCheckIn: true });
-            } else {
-                await abrirPesquisa();
             }
         } catch (error) {
-            window.showToast('warning', 'Check-in registrado. Não foi possível conferir o cadastro da localização; você pode continuar a pesquisa.');
-            await abrirPesquisa();
+            window.showToast('warning', 'Check-in registrado. Não foi possível conferir o cadastro da localização.');
         }
     }
 
     async function finishGeoUpdate() {
-        const context = geoUpdateContext;
         geoUpdateContext = null;
         document.getElementById('modal-geo-update').classList.add('hidden');
-        if (context && (context.afterCheckIn || context.continueSurvey) && context.visitId === visitaAbertaId) {
-            // Preserve an already open survey, including observations and selected photos.
-            if (document.getElementById('modal-relatorio').classList.contains('hidden')) await abrirPesquisa();
-        }
     }
 
     async function openGeoUpdateModal(options = {}) {
@@ -25373,8 +25246,7 @@ const supervisorGroups = new Map();
             retry.classList.remove('hidden');
             retry.onclick = () => { geoUpdateContext = null; return openGeoUpdateModal(options); };
             if (visitaAbertaId === context.visitId && visitaAbertaId) {
-                context.continueSurvey = true;
-                decline.textContent = 'Continuar para pesquisa';
+                decline.textContent = 'Continuar sem atualizar';
                 decline.classList.remove('hidden');
             }
         } finally {
@@ -25382,94 +25254,19 @@ const supervisorGroups = new Map();
         }
     }
 
-    async function fazerCheckOut() {
-        if (!visitaAbertaId || fazerCheckOut.pending) return;
-        fazerCheckOut.pending = true;
-        const visitId = visitaAbertaId;
-
-        const btn = document.getElementById('btn-acao-checkout');
-        const oldHtml = btn.innerHTML;
-        btn.disabled = true;
-        btn.innerHTML = 'Finalizando...';
-
+    async function obterLocalizacaoCheckout() {
         try {
-            const { data: visit, error: surveyError } = await window.supabaseClient.from('visitas')
-                .select('respostas, observacao').eq('id', visitaAbertaId).single();
-            if (surveyError) throw surveyError;
-            if (!hasVisitSurvey(visit?.respostas)) {
-                window.showToast('warning', 'Salve a pesquisa desta visita antes de fazer o checkout.');
-                await abrirPesquisa();
-                return;
-            }
-            if ((visit.observacao || '').trim() && !(visit.respostas.fotos || []).some(photo => photo.url)) {
-                window.showToast('warning', 'Anexe pelo menos uma foto para finalizar a pesquisa com observações.');
-                await abrirPesquisa();
-                return;
-            }
-            let position = null, locationFailure = null;
-            try { position = await window.PrimeLocation.getCurrentPosition(); }
-            catch (error) {
-                locationFailure = error;
-                if (!window.confirm('O celular não conseguiu informar a localização. Deseja finalizar a visita sem a localização do checkout? A falha ficará registrada nesta visita.')) return;
-            }
-            if (visitaAbertaId !== visitId) return;
-            const checkoutTime = new Date().toISOString();
-            const checkoutLocation = {
-                checkout_at: checkoutTime,
-                checkout_latitude: position?.coords.latitude ?? null,
-                checkout_longitude: position?.coords.longitude ?? null,
-                checkout_accuracy: position?.coords.accuracy ?? null
-            };
-            if (locationFailure) {
-                const { data: latest, error: latestError } = await window.supabaseClient.from('visitas')
-                    .select('respostas, observacao').eq('id', visitId).single();
-                if (latestError) throw latestError;
-                if (!hasVisitSurvey(latest?.respostas)) throw new Error('Salve a pesquisa desta visita antes de finalizar.');
-                checkoutLocation.respostas = { ...latest.respostas, checkout_location: {
-                    status: 'unavailable', reason: window.PrimeLocation.reason(locationFailure), confirmed_by_promoter: true,
-                    attempted_at: checkoutTime, diagnostics: locationFailure.attempts || [{ code: locationFailure.code, device_message: locationFailure.device_message || '' }]
-                } };
-            }
-            const { error } = await window.supabaseClient
-                .from('visitas')
-                .update(checkoutLocation)
-                .eq('id', visitId).is('checkout_at', null).select('id').single();
-
-            if (error) throw error;
-
-            // Update Local Cache
-            if (clienteEmVisitaId) {
-                const normalizedCode = normalizeKey(clienteEmVisitaId);
-                const visits = myMonthVisits.get(normalizedCode);
-                if (visits) {
-                    const visit = visits.find(v => v.id === visitaAbertaId);
-                    if (visit) {
-                        Object.assign(visit, checkoutLocation);
-                    }
-                }
-            }
-
-            visitaAbertaId = null;
-            clienteEmVisitaId = null;
-            document.getElementById('modal-acoes-visita').classList.add('hidden');
-            renderRoteiroView();
-            window.showToast('success', locationFailure ? 'Visita finalizada. A falha de localização ficou registrada.' : 'Visita finalizada!');
-        } catch (error) {
-            console.error(error);
-            window.showToast('error', 'Erro ao fazer check-out: ' + (error.code === 1 ? 'Permita o acesso à localização e tente novamente.' : error.code === 3 ? 'Tempo esgotado ao obter a localização. Tente novamente.' : error.message));
-        } finally {
-            fazerCheckOut.pending = false;
-            // Fix: Re-enable button on error and success
-            btn.disabled = false;
-            btn.innerHTML = oldHtml;
+            return { position: await window.PrimeLocation.getCurrentPosition(), failure: null };
+        } catch (failure) {
+            if (!window.confirm('O celular não conseguiu informar a localização. Deseja finalizar a visita sem a localização do checkout? A falha ficará registrada nesta visita.')) return null;
+            return { position: null, failure };
         }
     }
 
     async function abrirPesquisa() {
-        if (!visitaAbertaId) return;
+        if (!visitaAbertaId || checkoutSubmitting) return;
         const sequence = ++surveyLoadSequence;
         const visitId = visitaAbertaId;
-        const clientCode = clienteEmVisitaId;
         const modal = document.getElementById('modal-relatorio');
         const form = document.getElementById('form-visita');
         const submit = form.querySelector('button[type="submit"]');
@@ -25477,60 +25274,37 @@ const supervisorGroups = new Map();
         form.reset();
         document.getElementById('visita-atual-id').value = visitId;
         savedVisitPhotos = [];
-        resetRackMultiSelect();
         resetCustomFileInput();
         document.getElementById('visita-fotos-salvas').replaceChildren();
-        notice.textContent = 'Carregando pesquisa do cliente...';
+        notice.textContent = 'Carregando a visita...';
         submit.disabled = true;
         modal.classList.remove('hidden');
         try {
-            const current = await window.supabaseClient.from('visitas')
-                .select('respostas, observacao').eq('id', visitId).single();
-            if (current.error) throw current.error;
-            let source = current.data;
-            const currentHasSurvey = hasVisitSurvey(source?.respostas);
-            if (!currentHasSurvey && clientCode) {
-                const previous = await window.supabaseClient.from('visitas')
-                    .select('respostas, observacao').eq('client_code', clientCode)
-                    .in('respostas->>estado_gondola', ['Excelente', 'Boa', 'Bagunçada', 'Critica'])
-                    .neq('id', visitId).order('created_at', { ascending: false }).limit(1).maybeSingle();
-                if (previous.error) throw previous.error;
-                source = previous.data;
-            }
+            const { data, error } = await window.supabaseClient.from('visitas')
+                .select('respostas').eq('id', visitId).is('checkout_at', null).single();
+            if (error) throw error;
             if (sequence !== surveyLoadSequence || visitaAbertaId !== visitId) return;
-            if (source?.respostas) {
-                for (const key of ['estado_gondola', ...VISIT_SURVEY_FIELDS]) {
-                    const field = form.elements.namedItem(key);
-                    if (field && typeof source.respostas[key] === 'string') field.value = source.respostas[key];
-                }
-                resetRackMultiSelect(source.respostas.tipo_rack || '');
-                form.elements.namedItem('observacoes').value = source.observacao || '';
+            // Never prefill one visit's evaluation using answers from a different visit.
+            window.PrimeCheckoutSurvey.fill(form, data?.respostas?.questionario_checkout);
+            const fotos = data?.respostas?.fotos;
+            savedVisitPhotos = Array.isArray(fotos) ? fotos.filter(photo => photo && typeof photo.url === 'string') : [];
+            const previews = document.getElementById('visita-fotos-salvas');
+            for (const photo of savedVisitPhotos) {
+                if (!photo.url.startsWith('https://dldsocponbjthqxhmttj.supabase.co/storage/v1/object/public/visitas-images/')) continue;
+                const image = document.createElement('img');
+                image.src = photo.url;
+                image.alt = 'Foto já salva nesta visita: ' + (photo.tipo || 'geral');
+                image.className = 'w-20 h-20 object-cover rounded-lg';
+                previews.appendChild(image);
             }
-            if (currentHasSurvey) {
-                savedVisitPhotos = (current.data.respostas.fotos || []).filter(photo => photo && typeof photo.url === 'string');
-                const previews = document.getElementById('visita-fotos-salvas');
-                for (const photo of savedVisitPhotos) {
-                    if (!photo.url.startsWith('https://dldsocponbjthqxhmttj.supabase.co/storage/v1/object/public/visitas-images/')) continue;
-                    const image = document.createElement('img');
-                    image.src = photo.url;
-                    image.alt = 'Foto já salva nesta visita: ' + (photo.tipo || 'geral');
-                    image.className = 'w-20 h-20 object-cover rounded-lg';
-                    previews.appendChild(image);
-                }
-                window.updateGeralPreview?.(); window.updateAntesPreview?.(); window.updateDepoisPreview?.();
-            }
-            notice.textContent = currentHasSurvey ? 'Pesquisa desta visita carregada.'
-                : source ? 'Dados da última pesquisa carregados. Confira e salve a pesquisa desta visita.'
-                : 'Preencha e salve a pesquisa desta visita antes do checkout.';
+            window.updateGeralPreview?.(); window.updateAntesPreview?.(); window.updateDepoisPreview?.();
+            notice.textContent = 'Responda às perguntas 1 a 10 e anexe pelo menos uma foto para finalizar a visita.';
+            submit.disabled = false;
         } catch (error) {
             if (sequence === surveyLoadSequence) {
-                notice.textContent = 'Não foi possível carregar a pesquisa anterior. Feche e abra a pesquisa para tentar novamente.';
-                window.showToast('error', 'Erro ao carregar pesquisa: ' + error.message);
+                notice.textContent = 'Não foi possível carregar a visita. Feche e abra o checkout para tentar novamente.';
+                window.showToast('error', 'Erro ao carregar checkout: ' + error.message);
             }
-            return;
-        } finally {
-            if (sequence === surveyLoadSequence) submit.disabled = !notice.textContent.startsWith('Pesquisa desta')
-                && !notice.textContent.startsWith('Dados da última') && !notice.textContent.startsWith('Preencha');
         }
     }
 
@@ -26616,6 +26390,8 @@ const supervisorGroups = new Map();
     }
 
     window.closeResearchModal = function() {
+        if (checkoutSubmitting) return;
+        ++surveyLoadSequence;
         document.getElementById('modal-relatorio').classList.add('hidden');
     }
 
@@ -26692,6 +26468,7 @@ const supervisorGroups = new Map();
     // Bind Form Submit
     const formVisita = document.getElementById('form-visita');
     if (formVisita) {
+        window.PrimeCheckoutSurvey.render(document.getElementById('checkout-survey-questions'));
         formVisita.addEventListener('submit', async (e) => {
             e.preventDefault();
 
@@ -26699,147 +26476,112 @@ const supervisorGroups = new Map();
                 window.showToast('warning', 'Aguarde a compactação das fotos antes de salvar.');
                 return;
             }
-            const observation = (e.target.elements.namedItem('observacoes').value || '').trim();
+            const btn = e.target.querySelector('button[type="submit"]');
+            if (btn.disabled || checkoutSubmitting) return;
+            const questionario = window.PrimeCheckoutSurvey.read(e.target);
+            if (!window.PrimeCheckoutSurvey.valid(questionario)) {
+                window.showToast('warning', 'Responda às perguntas 1 a 10 para finalizar o checkout.');
+                e.target.querySelector('[name="oportunidades_checkout"]:not(:checked)')?.focus();
+                return;
+            }
+            const visitId = e.target.elements.namedItem('visita_id').value;
+            if (String(visitaAbertaId) !== visitId) return;
             const state = window.visitaFotosState;
             const types = state?.modo === 'antes-depois' ? ['antes', 'depois'] : ['geral'];
-            const selectedPhotoCount = types.reduce((sum, type) => sum + (state?.fotos[type]?.length || 0), 0);
-            if (observation && selectedPhotoCount + savedVisitPhotos.length === 0) {
-                window.showToast('error', 'Anexe pelo menos uma foto para finalizar a pesquisa com observações.');
+            const photoBatch = types.map(type => [type, [...(state?.fotos[type] || [])]]);
+            const selectedPhotoCount = photoBatch.reduce((sum, [, files]) => sum + files.length, 0);
+            if (!selectedPhotoCount && !savedVisitPhotos.some(photo => photo.url?.trim())) {
+                window.showToast('warning', 'Anexe pelo menos uma foto para finalizar o checkout.');
+                document.getElementById('foto-tipo-geral')?.focus();
                 return;
             }
-
-            const btn = e.target.querySelector('button[type="submit"]');
             const oldHtml = btn.innerHTML;
-            btn.disabled = true; btn.innerHTML = 'Salvando...';
-
-            const formData = new FormData(e.target);
-            const respostas = Object.fromEntries(formData.entries());
-            
-            // Remove internal fields if any
-            const visitId = respostas.visita_id;
-            delete respostas.visita_id;
-
-            // Extract observation
-            const obs = (respostas.observacoes || '').trim();
-            delete respostas.observacoes; // Store obs separately in column
-
-            // Handle Múltiplas Fotos (Antes/Depois ou Geral)
-            const fotosArray = [...savedVisitPhotos];
-            
-            // Helper to upload a single file
-            const uploadFile = async (rawFile, prefix) => {
-                if (!rawFile || rawFile.size === 0) return null;
-                const previous = uploadedVisitPhotos.get(rawFile);
-                if (previous?.visitId === visitId && previous.prefix === prefix) return previous.url;
-                const file = rawFile;
-                if (file.size > 250 * 1024 || file.type !== 'image/jpeg') return null;
-                const fileName = `${visitId}_${prefix}_${Date.now()}_${Math.floor(Math.random() * 1000)}.jpg`;
-                try {
-                    const { data, error: uploadError } = await window.supabaseClient
-                        .storage
-                        .from('visitas-images')
-                        .upload(fileName, file, { cacheControl: '3600', upsert: false });
-
-                    if (!uploadError) {
-                        const { data: publicUrlData } = window.supabaseClient
-                            .storage
-                            .from('visitas-images')
-                            .getPublicUrl(fileName);
-                        const url = publicUrlData?.publicUrl || null;
-                        if (url) uploadedVisitPhotos.set(rawFile, { visitId, prefix, url });
-                        return url;
-                    }
-                } catch (e) {
-                    console.error('Upload error:', e);
-                }
-                return null;
-            };
-
-            // Read state from window.visitaFotosState
-            if (window.visitaFotosState) {
-                const isModoAntesDepois = window.visitaFotosState.modo === 'antes-depois';
-
-                if (isModoAntesDepois) {
-                    // Upload Antes/Depois in Parallel
-                    btn.innerHTML = `Enviando fotos (Antes/Depois)...`;
-                    const [antesUrls, depoisUrls] = await Promise.all([
-                        Promise.all((window.visitaFotosState.fotos.antes || []).map(file => uploadFile(file, 'antes'))),
-                        Promise.all((window.visitaFotosState.fotos.depois || []).map(file => uploadFile(file, 'depois')))
-                    ]);
-                    antesUrls.forEach(url => { if (url) fotosArray.push({ url, tipo: 'antes' }); });
-                    depoisUrls.forEach(url => { if (url) fotosArray.push({ url, tipo: 'depois' }); });
-                } else {
-                    // Upload Geral in Parallel
-                    btn.innerHTML = `Enviando fotos GERAL...`;
-                    const geralUrls = await Promise.all(
-                        (window.visitaFotosState.fotos.geral || []).map(file => uploadFile(file, 'geral'))
-                    );
-                    geralUrls.forEach(url => { if (url) fotosArray.push({ url, tipo: 'geral' }); });
-                }
-            }
-
-            if (fotosArray.length !== savedVisitPhotos.length + selectedPhotoCount) {
-                window.showToast('error', 'Não foi possível enviar todas as fotos. Tente novamente antes de salvar.');
-                btn.disabled = false; btn.innerHTML = oldHtml;
-                return;
-            }
-            respostas.fotos = fotosArray;
-
-            // Cleanup legacy field if it somehow got in
-            delete respostas.foto_gondola;
-
-            btn.innerHTML = 'Salvando dados...';
+            checkoutSubmitting = true;
+            btn.disabled = true; btn.innerHTML = 'Finalizando...';
 
             try {
-                // Fetch existing respostas to preserve 'is_off_route' and other metadata
-                const { data: existingVisit, error: existingError } = await window.supabaseClient
-                    .from('visitas')
-                    .select('respostas')
-                    .eq('id', visitId)
-                    .single();
+                const location = await obterLocalizacaoCheckout();
+                if (!location || String(visitaAbertaId) !== visitId) return;
+                // Handle Múltiplas Fotos (Antes/Depois ou Geral)
+                const fotosArray = [...savedVisitPhotos];
+            
+                // Helper to upload a single file
+                const uploadFile = async (rawFile, prefix) => {
+                    if (!rawFile || rawFile.size === 0) return null;
+                    const previous = uploadedVisitPhotos.get(rawFile);
+                    if (previous?.visitId === visitId && previous.prefix === prefix) return previous.url;
+                    const file = rawFile;
+                    if (file.size > 250 * 1024 || file.type !== 'image/jpeg') return null;
+                    const fileName = `${visitId}_${prefix}_${Date.now()}_${Math.floor(Math.random() * 1000)}.jpg`;
+                    try {
+                        const { data, error: uploadError } = await window.supabaseClient
+                            .storage
+                            .from('visitas-images')
+                            .upload(fileName, file, { cacheControl: '3600', upsert: false });
 
-                if (existingError) throw existingError;
-                let finalRespostas = respostas;
-                if (existingVisit && existingVisit.respostas && typeof existingVisit.respostas === 'object') {
-                    finalRespostas = { ...existingVisit.respostas, ...respostas };
-                }
-
-                const { error } = await window.supabaseClient
-                    .from('visitas')
-                    .update({
-                        respostas: finalRespostas,
-                        observacao: obs
-                    })
-                    .eq('id', visitId).select('id').single();
-
-                if (error) throw error;
-
-                // Update Local Cache
-                if (clienteEmVisitaId) {
-                    const normalizedCode = normalizeKey(clienteEmVisitaId);
-                    const visits = myMonthVisits.get(normalizedCode);
-                    if (visits) {
-                        const visit = visits.find(v => String(v.id) === String(visitId));
-                        if (visit) {
-                            visit.respostas = finalRespostas;
+                        if (!uploadError) {
+                            const { data: publicUrlData } = window.supabaseClient
+                                .storage
+                                .from('visitas-images')
+                                .getPublicUrl(fileName);
+                            const url = publicUrlData?.publicUrl || null;
+                            if (url) uploadedVisitPhotos.set(rawFile, { visitId, prefix, url });
+                            return url;
                         }
+                    } catch (e) {
+                        console.error('Upload error:', e);
                     }
+                    return null;
+                };
+
+                if (selectedPhotoCount) {
+                    btn.textContent = 'Enviando fotos...';
+                    const uploads = await Promise.all(photoBatch.map(async ([tipo, files]) =>
+                        (await Promise.all(files.map(file => uploadFile(file, tipo)))).map(url => ({ url, tipo }))));
+                    fotosArray.push(...uploads.flat().filter(photo => photo.url));
                 }
 
-                // Refresh Roteiro View (Progress Bars)
-                if (typeof isRoteiroMode !== 'undefined' && isRoteiroMode) renderRoteiroView();
+                if (fotosArray.length !== savedVisitPhotos.length + selectedPhotoCount) {
+                    throw new Error('Não foi possível enviar todas as fotos. Tente novamente.');
+                }
 
+                btn.innerHTML = 'Finalizando checkout...';
+                const { data: existingVisit, error: existingError } = await window.supabaseClient
+                    .from('visitas').select('respostas').eq('id', visitId).is('checkout_at', null).single();
+                if (existingError) throw existingError;
+                const respostas = { ...(existingVisit.respostas || {}), fotos: fotosArray, questionario_checkout: questionario };
+                delete respostas.foto_gondola;
+                const checkoutTime = new Date().toISOString();
+                const { failure, position } = location;
+                if (failure) respostas.checkout_location = {
+                    status: 'unavailable', reason: window.PrimeLocation.reason(failure), confirmed_by_promoter: true,
+                    attempted_at: checkoutTime, diagnostics: failure.attempts || [{ code: failure.code, device_message: failure.device_message || '' }]
+                };
+                const update = {
+                    respostas,
+                    checkout_at: checkoutTime,
+                    checkout_latitude: position?.coords.latitude ?? null,
+                    checkout_longitude: position?.coords.longitude ?? null,
+                    checkout_accuracy: position?.coords.accuracy ?? null
+                };
+                // Save the survey and close the visit in one transaction; no pending half-checkout.
+                const { error } = await window.supabaseClient.from('visitas').update(update)
+                    .eq('id', visitId).is('checkout_at', null).select('id').single();
+                if (error) throw error;
+                const normalizedCode = normalizeKey(clienteEmVisitaId);
+                const visit = myMonthVisits.get(normalizedCode)?.find(v => String(v.id) === visitId);
+                if (visit) Object.assign(visit, update);
+                visitaAbertaId = null;
+                clienteEmVisitaId = null;
                 document.getElementById('modal-relatorio').classList.add('hidden');
-                window.showToast('success', 'Relatório salvo!');
-
-                // Return to Action Menu
-                if (currentActionClientCode) {
-                    openActionModal(currentActionClientCode, currentActionClientName);
-                }
-
+                document.getElementById('modal-acoes-visita').classList.add('hidden');
+                if (isRoteiroMode) renderRoteiroView();
+                else if (!document.getElementById('clientes-view')?.classList.contains('hidden')) renderClientView();
+                window.showToast('success', failure ? 'Visita finalizada. A falha de localização ficou registrada.' : 'Visita finalizada!');
             } catch (err) {
-                window.showToast('error', 'Erro ao salvar: ' + err.message);
+                window.showToast('error', 'Erro ao finalizar checkout: ' + err.message);
             } finally {
+                checkoutSubmitting = false;
                 btn.disabled = false; btn.innerHTML = oldHtml;
             }
         });
@@ -27735,7 +27477,6 @@ const supervisorGroups = new Map();
     // Auto-init User Menu on load if ready (for Navbar)
     if (document.readyState === "complete" || document.readyState === "interactive") {
         initWalletView();
-        initRackMultiSelect();
         initCustomFileInput();
         verificarEstadoVisita();
         initProductLegends();
