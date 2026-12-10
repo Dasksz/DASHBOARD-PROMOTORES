@@ -1,0 +1,47 @@
+const fs=require('node:fs'), path=require('node:path'), assert=require('node:assert/strict');
+const {PGlite}=require(process.env.PGLITE_MODULE || '@electric-sql/pglite');
+const read=name=>fs.readFileSync(path.join(__dirname,'../SQL',name),'utf8');
+(async()=>{
+  const db=new PGlite();
+  try {
+    await db.exec(`create role anon; create role authenticated; create role service_role;
+      create schema auth; create schema dashboard_private;
+      create table auth.users(id uuid primary key);
+      create table public.profiles(id uuid primary key references auth.users(id),role text,status text);
+      create table public.visitas(id uuid primary key);
+      create function auth.uid() returns uuid language sql stable as 'select nullif(current_setting(''request.jwt.claim.sub'',true),'''')::uuid';
+      grant usage on schema auth to authenticated;
+      insert into auth.users values('00000000-0000-0000-0000-000000000001'),('00000000-0000-0000-0000-000000000002');
+      insert into public.profiles select id,'adm','aprovado' from auth.users;`);
+    await db.exec(read('visit_checkout_questionnaire_v2_compat.sql'));
+    await db.exec(read('checkout_test_profile_v1.sql'));
+    await db.exec(`insert into dashboard_private.checkout_test_profiles values('00000000-0000-0000-0000-000000000001');
+      set role authenticated; set request.jwt.claim.sub='00000000-0000-0000-0000-000000000002';`);
+    const get=async sql=>(await db.query(sql)).rows[0].state;
+    assert.equal((await get('select public.checkout_test_get_v1() state')).enabled,false);
+    await assert.rejects(db.query('select public.checkout_test_start_v1()'),/não autorizado/);
+    await assert.rejects(db.query('select * from dashboard_private.checkout_test_photos'),/permission denied/);
+    await db.exec("set request.jwt.claim.sub='00000000-0000-0000-0000-000000000001'");
+    assert.equal((await get('select public.checkout_test_get_v1() state')).pdv,'999999');
+    const started=await get('select public.checkout_test_start_v1() state');
+    assert.equal(started.checkout_at,null);
+    assert.equal((await get('select public.checkout_test_start_v1() state')).visit_id,started.visit_id);
+    const q={versao:2,notas:{disponibilidade:5,exposicao:5,validade:5,preco:5,espaco_concorrencia:5,checkout:4,mix:'nao_se_aplica',pontos_extras:2,relacao_loja:4},oportunidades:['nenhuma']};
+    const photo=Buffer.from('ffd8ffe000000000ffd9','hex').toString('base64');
+    const finish=(questionnaire, photos, id=started.visit_id)=>db.query('select public.checkout_test_finish_v1($1::uuid,$2::jsonb,$3::jsonb,true) state',[id,JSON.stringify(questionnaire),JSON.stringify(photos)]);
+    await assert.rejects(finish(q,[]),/1 a 4 fotos/);
+    await assert.rejects(finish({versao:2},[photo]),/perguntas 1 a 10/);
+    await assert.rejects(finish(q,['MTIzNDU2Nzg=']),/JPEG válida/);
+    await assert.rejects(finish(q,[photo],'00000000-0000-0000-0000-000000000010'),/não encontrada/);
+    assert.equal((await get('select public.checkout_test_get_v1() state')).checkout_at,null);
+    const done=(await finish(q,[photo])).rows[0].state;
+    assert.ok(done.checkout_at);
+    assert.equal(done.photo_count,1);
+    assert.equal((await finish(q,[photo])).rows[0].state.checkout_at,done.checkout_at);
+    await db.exec('reset role');
+    assert.equal((await db.query('select count(*)::int n from public.visitas')).rows[0].n,0);
+    assert.equal((await db.query("select count(*)::int n from public.profiles where role='adm'")).rows[0].n,2);
+    assert.equal((await db.query('select count(*)::int n from dashboard_private.checkout_test_photos')).rows[0].n,1);
+    console.log('SQL: permissão individual, papel principal intacto, foto e respostas obrigatórias, retry idempotente e nenhuma visita real.');
+  } finally {await db.close();}
+})().catch(err=>{console.error(err);process.exitCode=1});
