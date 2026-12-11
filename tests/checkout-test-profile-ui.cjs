@@ -28,6 +28,8 @@ const html=read('index.html');
       }
     };
   });
+  if(process.env.CHECKOUT_TAILWIND) await page.addScriptTag({path:process.env.CHECKOUT_TAILWIND});
+  await page.addStyleTag({content:read('css/checkout-survey.css')});
   await page.addScriptTag({content:read('js/app/checkout-survey.js')});
   await page.addScriptTag({content:read('js/app/checkout-test-profile.js')});
   const menu=page.locator('#user-menu-checkout-test');
@@ -48,7 +50,19 @@ const html=read('index.html');
   assert.equal(await page.getByLabel('Corrigir ruptura').isChecked(),false);
   const finish=page.getByRole('button',{name:'Finalizar checkout de teste'});
   await finish.click();
-  await page.getByText('Anexe pelo menos uma foto para finalizar o checkout.').waitFor();
+  const toast=page.locator('#checkout-test-dialog [role="alert"]');
+  await toast.getByText('Anexe pelo menos uma foto para finalizar o checkout.').waitFor();
+  assert.equal(await toast.evaluate(el=>getComputedStyle(el).position),'fixed');
+  assert.equal(await page.locator('#checkout-test-status').innerText(),'');
+  assert.equal(await page.evaluate(()=>window.ops.filter(x=>x.name==='checkout_test_finish_v1').length),0);
+  await page.waitForTimeout(2350);
+  assert.equal(await toast.locator('span').count(),1);
+  await toast.locator('span').waitFor({state:'detached',timeout:1400});
+  assert.equal(await form.locator('select').first().inputValue(),'4');
+  if(process.env.CHECKOUT_SCREENSHOT){
+    await form.locator('.checkout-title').scrollIntoViewIfNeeded();
+    await page.screenshot({path:process.env.CHECKOUT_SCREENSHOT});
+  }
   const img=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=30;c.height=30;
       return c.toDataURL('image/png').split(',')[1];});
   await page.locator('#checkout-test-gallery').setInputFiles({name:'evidence.png',mimeType:'image/png',buffer:Buffer.from(img,'base64')});

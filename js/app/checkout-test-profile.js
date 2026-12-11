@@ -42,7 +42,10 @@
         form.hidden = true;
     }
     function close() {
-        if (!busy && root.open) root.close();
+        if (!busy && root.open) {
+            window.PrimeCheckoutSurvey.hidePhotoWarning(root);
+            root.close();
+        }
     }
     const errText = err => err?.message || 'Não foi possível concluir. Tente novamente.';
     async function lock(fn) {
@@ -116,7 +119,7 @@
     checkout.addEventListener('click', () => {
         if (!state?.visit_id || state.checkout_at) return;
         form.hidden = false;
-        say('Responda às 10 primeiras perguntas e anexe ao menos uma foto.');
+        say('');
         form.querySelector('select')?.focus();
     });
     for (const input of [gallery,camera]) {
@@ -131,6 +134,7 @@
                 say('Você pode anexar até quatro fotos.', true); return;
             }
             files.push(...selected);
+            window.PrimeCheckoutSurvey.hidePhotoWarning(root);
             preparedPhotos = null;
             photoCount.textContent = `${files.length} foto(s) selecionada(s)`;
             say('');
@@ -174,10 +178,12 @@
             return;
         }
         if (!files.length) {
-            say('Anexe pelo menos uma foto para finalizar o checkout.', true);
+            say('');
+            window.PrimeCheckoutSurvey.showPhotoWarning(root);
             gallery.focus();
             return;
         }
+        window.PrimeCheckoutSurvey.hidePhotoWarning(root);
         const visitId = state.visit_id;
         lock(async () => {
             say('Preparando fotos e finalizando o checkout…');

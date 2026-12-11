@@ -26409,7 +26409,9 @@ const supervisorGroups = new Map();
     window.closeResearchModal = function() {
         if (checkoutSubmitting) return;
         ++surveyLoadSequence;
-        document.getElementById('modal-relatorio').classList.add('hidden');
+        const modal = document.getElementById('modal-relatorio');
+        window.PrimeCheckoutSurvey.hidePhotoWarning(modal);
+        modal.classList.add('hidden');
     }
 
     window.closeGeoModal = function() {
@@ -26508,10 +26510,11 @@ const supervisorGroups = new Map();
             const photoBatch = types.map(type => [type, [...(state?.fotos[type] || [])]]);
             const selectedPhotoCount = photoBatch.reduce((sum, [, files]) => sum + files.length, 0);
             if (!selectedPhotoCount && !savedVisitPhotos.some(photo => photo.url?.trim())) {
-                window.showToast('warning', 'Anexe pelo menos uma foto para finalizar o checkout.');
-                document.getElementById('foto-tipo-geral')?.focus();
+                window.PrimeCheckoutSurvey.showPhotoWarning(document.getElementById('modal-relatorio'));
+                document.getElementById(state?.modo === 'antes-depois' ? 'foto-tipo-antes-depois' : 'foto-tipo-geral')?.focus();
                 return;
             }
+            window.PrimeCheckoutSurvey.hidePhotoWarning(document.getElementById('modal-relatorio'));
             const oldHtml = btn.innerHTML;
             checkoutSubmitting = true;
             btn.disabled = true; btn.innerHTML = 'Finalizando...';

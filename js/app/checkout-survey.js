@@ -34,23 +34,51 @@
             validSelection(q.oportunidades) && (q.descricao === undefined ||
                 (typeof q.descricao === 'string' && q.descricao.length <= maxDescription));
     }
+    const photoToastTimers = new WeakMap();
+    function hidePhotoWarning(shell) {
+        const toast = shell?.querySelector('.checkout-photo-toast');
+        if (!toast) return;
+        clearTimeout(photoToastTimers.get(toast));
+        photoToastTimers.delete(toast);
+        toast.replaceChildren();
+    }
+    function showPhotoWarning(shell) {
+        const toast = shell?.querySelector('.checkout-photo-toast');
+        if (!toast) return;
+        hidePhotoWarning(shell);
+        const message = document.createElement('span');
+        message.className = 'checkout-photo-toast-message';
+        message.textContent = 'Anexe pelo menos uma foto para finalizar o checkout.';
+        toast.append(message);
+        photoToastTimers.set(toast, setTimeout(() => hidePhotoWarning(shell), 3000));
+    }
     function render(container) {
-        const fields = questions.map(([key, title, prompt, answers], i) =>
-            `<div class="space-y-1.5"><label for="checkout-nota-${key}" class="block font-semibold text-slate-200">${i + 1}. ${title}</label>
-            <p class="text-sm text-slate-400" id="checkout-ajuda-${key}">${prompt}</p>
-            <select id="checkout-nota-${key}" name="nota_${key}" required aria-describedby="checkout-ajuda-${key}" class="w-full glass-input border border-slate-600 rounded-lg p-2.5 text-white">
-                <option value="">Selecione uma resposta</option>${answers.map((label, idx) => `<option value="${idx + 1}">${idx + 1} · ${label}</option>`).join('')}
-                ${Object.entries(exceptions).map(([value, label]) => `<option value="${value}">${label}</option>`).join('')}
-            </select></div>`).join('');
-        container.innerHTML = `<section class="space-y-4" aria-label="Execução na loja">${fields}</section>
-            <section class="space-y-4 border-t border-slate-700 pt-4" aria-label="Oportunidades na loja">
-                <fieldset class="space-y-2" aria-describedby="checkout-oportunidades-ajuda">
-                    <legend class="font-semibold text-slate-200">10. Que oportunidades você identificou na loja?</legend>
-                    <p id="checkout-oportunidades-ajuda" class="text-sm text-slate-400">Selecione pelo menos uma opção. Pode marcar mais de uma.</p>
-                    ${Object.entries(options).map(([value, label]) => `<label class="flex items-center gap-2 text-slate-200"><input type="checkbox" name="oportunidades_checkout" value="${value}" class="w-4 h-4 accent-orange-500"><span>${label}</span></label>`).join('')}
+        const prefix = container.id;
+        const labelText = (number, title) => `<span class="checkout-number">${number}</span><span>${title}</span>`;
+        const fields = questions.map(([key, title, prompt, answers], i) => {
+            const id = `${prefix}-nota-${key}`;
+            return `<div class="checkout-question">
+                <label for="${id}" class="checkout-label">${labelText(i + 1, title)}</label>
+                <p class="checkout-help" id="${id}-ajuda">${prompt}</p>
+                <select id="${id}" name="nota_${key}" required aria-describedby="${id}-ajuda" class="checkout-field">
+                    <option value="">Selecione uma resposta</option>${answers.map((label, idx) => `<option value="${idx + 1}">${idx + 1} · ${label}</option>`).join('')}
+                    ${Object.entries(exceptions).map(([value, label]) => `<option value="${value}">${label}</option>`).join('')}
+                </select>
+            </div>`;
+        }).join('');
+        container.innerHTML = `<section class="checkout-section" aria-label="Execução na loja">
+                <h4 class="checkout-section-label">01 / Execução na loja</h4>${fields}
+            </section>
+            <section class="checkout-section" aria-label="Oportunidades na loja">
+                <h4 class="checkout-section-label">02 / Oportunidades</h4>
+                <fieldset class="checkout-question" aria-describedby="${prefix}-oportunidades-ajuda">
+                    <legend class="checkout-legend"><span class="checkout-label">${labelText(10, 'Que oportunidades você identificou na loja?')}</span></legend>
+                    <p id="${prefix}-oportunidades-ajuda" class="checkout-help">Selecione pelo menos uma opção. Pode marcar mais de uma.</p>
+                    <div class="checkout-choice-list">${Object.entries(options).map(([value, label]) => `<label class="checkout-choice"><input type="checkbox" name="oportunidades_checkout" value="${value}"><span>${label}</span></label>`).join('')}</div>
                 </fieldset>
-                <div class="space-y-1.5"><label for="checkout-descricao" class="block font-semibold text-slate-200">11. Descreva o que você viu <span class="font-normal text-slate-400">(opcional)</span></label>
-                    <textarea name="descricao_checkout" id="checkout-descricao" rows="2" maxlength="${maxDescription}" placeholder="Até ${maxDescription} caracteres" class="w-full glass-input border border-slate-600 rounded-lg p-2.5 text-white"></textarea>
+                <div class="checkout-question">
+                    <label for="${prefix}-descricao" class="checkout-label">${labelText(11, 'Descreva o que você viu <span class="checkout-optional">(opcional)</span>')}</label>
+                    <textarea name="descricao_checkout" id="${prefix}-descricao" rows="2" maxlength="${maxDescription}" placeholder="Até ${maxDescription} caracteres" class="checkout-field checkout-description"></textarea>
                 </div>
             </section>`;
         container.addEventListener('change', event => {
@@ -85,5 +113,5 @@
             return [label, typeof score === 'number' ? `${score} · ${answers[score - 1]}` : exceptions[score]];
         }), ['Oportunidades', q.oportunidades.map(key => options[key]).join('; ')]];
     }
-    root.PrimeCheckoutSurvey = { valid, render, read, fill, summary };
+    root.PrimeCheckoutSurvey = { valid, render, read, fill, summary, showPhotoWarning, hidePhotoWarning };
 })(window);
