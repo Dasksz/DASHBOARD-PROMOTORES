@@ -26410,7 +26410,7 @@ const supervisorGroups = new Map();
         if (checkoutSubmitting) return;
         ++surveyLoadSequence;
         const modal = document.getElementById('modal-relatorio');
-        window.PrimeCheckoutSurvey.hidePhotoWarning(modal);
+        window.PrimeCheckoutSurvey.hidePhotoWarning?.(modal);
         modal.classList.add('hidden');
     }
 
@@ -26510,11 +26510,13 @@ const supervisorGroups = new Map();
             const photoBatch = types.map(type => [type, [...(state?.fotos[type] || [])]]);
             const selectedPhotoCount = photoBatch.reduce((sum, [, files]) => sum + files.length, 0);
             if (!selectedPhotoCount && !savedVisitPhotos.some(photo => photo.url?.trim())) {
-                window.PrimeCheckoutSurvey.showPhotoWarning(document.getElementById('modal-relatorio'));
+                // Older tabs can have the original survey helper but a freshly loaded app bundle.
+                const warningShown = window.PrimeCheckoutSurvey.showPhotoWarning?.(document.getElementById('modal-relatorio'));
+                if (!warningShown) window.showToast('warning', 'Anexe pelo menos uma foto para finalizar o checkout.');
                 document.getElementById(state?.modo === 'antes-depois' ? 'foto-tipo-antes-depois' : 'foto-tipo-geral')?.focus();
                 return;
             }
-            window.PrimeCheckoutSurvey.hidePhotoWarning(document.getElementById('modal-relatorio'));
+            window.PrimeCheckoutSurvey.hidePhotoWarning?.(document.getElementById('modal-relatorio'));
             const oldHtml = btn.innerHTML;
             checkoutSubmitting = true;
             btn.disabled = true; btn.innerHTML = 'Finalizando...';

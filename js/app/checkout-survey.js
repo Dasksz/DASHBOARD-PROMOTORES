@@ -44,13 +44,14 @@
     }
     function showPhotoWarning(shell) {
         const toast = shell?.querySelector('.checkout-photo-toast');
-        if (!toast) return;
+        if (!toast) return false;
         hidePhotoWarning(shell);
         const message = document.createElement('span');
         message.className = 'checkout-photo-toast-message';
         message.textContent = 'Anexe pelo menos uma foto para finalizar o checkout.';
         toast.append(message);
         photoToastTimers.set(toast, setTimeout(() => hidePhotoWarning(shell), 3000));
+        return true;
     }
     function render(container) {
         const prefix = container.id;
