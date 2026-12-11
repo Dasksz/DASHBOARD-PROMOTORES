@@ -15921,6 +15921,12 @@ const supervisorGroups = new Map();
             updateNavigationVisibility();
             updateFabVisibility(view);
 
+            if (view === 'commercial-contacts' && (window.userRole || '').trim().toLowerCase() !== 'adm') {
+                window.showToast('warning', 'Acesso restrito a administradores.');
+                renderView('dashboard');
+                return;
+            }
+
             if (view === 'goals') {
                 if (window.userRole !== 'adm') {
                     window.showToast('warning', 'Acesso restrito a administradores.');
@@ -15988,7 +15994,7 @@ const supervisorGroups = new Map();
 
             // This function now runs after the loader is visible
             const updateContent = () => {
-                [mainDashboard, cityView, positivacaoView, comparisonView, stockView, innovationsMonthView, coverageView, document.getElementById('mix-view'), goalsView, document.getElementById('meta-realizado-view'), document.getElementById('ai-insights-full-page'), document.getElementById('wallet-view'), document.getElementById('clientes-view'), document.getElementById('produtos-view'), document.getElementById('consultas-view'), document.getElementById('history-view'), document.getElementById('titulos-view'), document.getElementById('loja-perfeita-view'), document.getElementById('weekly-view'), document.getElementById('feed-view')].forEach(el => {
+                [mainDashboard, cityView, positivacaoView, comparisonView, stockView, innovationsMonthView, coverageView, document.getElementById('mix-view'), goalsView, document.getElementById('meta-realizado-view'), document.getElementById('ai-insights-full-page'), document.getElementById('wallet-view'), document.getElementById('commercial-contacts-view'), document.getElementById('clientes-view'), document.getElementById('produtos-view'), document.getElementById('consultas-view'), document.getElementById('history-view'), document.getElementById('titulos-view'), document.getElementById('loja-perfeita-view'), document.getElementById('weekly-view'), document.getElementById('feed-view')].forEach(el => {
                     if(el) el.classList.add('hidden');
 
 
@@ -16021,6 +16027,10 @@ const supervisorGroups = new Map();
 
 
                 switch(view) {
+                    case 'commercial-contacts':
+                        showViewElement(document.getElementById('commercial-contacts-view'));
+                        window.initCommercialContacts?.();
+                        break;
                     case 'history':
                         showViewElement(document.getElementById('history-view'));
                         if (viewState.history.dirty || !viewState.history.rendered) {
@@ -21494,10 +21504,12 @@ const supervisorGroups = new Map();
         const userMenuBtn = document.getElementById('user-menu-btn');
         const userMenuDropdown = document.getElementById('user-menu-dropdown');
         const userMenuWalletBtn = document.getElementById('user-menu-wallet-btn');
+        const userMenuCommercialContactsBtn = document.getElementById('user-menu-commercial-contacts-btn');
         const userMenuLogoutBtn = document.getElementById('user-menu-logout-btn');
         const userMenuRefreshCacheBtn = document.getElementById('user-menu-refresh-cache-btn');
         
         const consolidatedExport = document.getElementById('user-menu-consolidated-export');
+        if (userMenuCommercialContactsBtn && role === 'ADM') userMenuCommercialContactsBtn.classList.remove('hidden');
         if (consolidatedExport && role === 'ADM') {
             consolidatedExport.classList.remove('hidden');
             consolidatedExport.onclick = () => exportDashboardConsolidated(consolidatedExport);
@@ -21581,6 +21593,11 @@ const supervisorGroups = new Map();
             userMenuWalletBtn.addEventListener('click', () => {
                 userMenuDropdown.classList.add('hidden');
                 navigateTo('wallet');
+            });
+
+            userMenuCommercialContactsBtn?.addEventListener('click', () => {
+                userMenuDropdown.classList.add('hidden');
+                if ((window.userRole || '').trim().toLowerCase() === 'adm') navigateTo('commercial-contacts');
             });
             
             userMenuLogoutBtn.addEventListener('click', async () => {
