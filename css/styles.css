@@ -910,6 +910,53 @@ html.light .bg-green-900\/30 {
   animation: wave-vertical 4s ease-in-out infinite alternate;
 }
 
+/* Promotores: barra de performance e detalhe decorativo do realizado. */
+.pg-gauge { box-shadow: 0 0 30px rgba(59, 130, 246, .35); }
+.pg-gauge-fill { background: linear-gradient(90deg, #144ead, #155dd3); }
+.pg-gauge-tip { background-color: #155dd3; }
+.pg-gauge-wave { fill: #69abff; }
+.pg-gauge-percent { filter: drop-shadow(0 0 10px rgba(96, 165, 250, .8)); }
+.pg-gauge-snacks {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    z-index: 1;
+    pointer-events: none;
+}
+.pg-gauge-snacks span {
+    position: absolute;
+    inset: 0;
+    animation: pg-gauge-drift 11s linear infinite;
+}
+.pg-gauge-snacks span:nth-child(2) { animation-delay: -3.7s; }
+.pg-gauge-snacks span:nth-child(3) { animation-delay: -7.4s; }
+.pg-gauge-snacks span::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    bottom: 6px;
+    width: 23px;
+    height: 13px;
+    opacity: .74;
+    background: url('../imagens/cheetos-onda-gauge.svg') center/contain no-repeat;
+    transform: rotate(-12deg);
+}
+.pg-gauge-snacks span:nth-child(2)::after { bottom: 9px; transform: rotate(13deg) scale(.82); }
+.pg-gauge-snacks span:nth-child(3)::after { bottom: 5px; transform: rotate(-24deg) scale(.92); }
+@keyframes pg-gauge-drift {
+    0% { transform: translate3d(-100%, 0, 0); }
+    32% { transform: translate3d(-66%, -4px, 0); }
+    68% { transform: translate3d(-26%, 1px, 0); }
+    100% { transform: translate3d(24px, -2px, 0); }
+}
+@media (max-width: 767px) {
+    .pg-gauge-snacks span::after { width: 17px; height: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .pg-gauge-snacks { display: none; }
+    .pg-gauge-fill, .pg-gauge .animate-wave-vertical { transition: none; animation: none; }
+}
+
 /* --- Banner 3D Styles (Migrated) --- */
 #banner-container {
     position: relative;

@@ -26916,19 +26916,22 @@ const supervisorGroups = new Map();
         const html = `
             <div class="flex flex-col justify-center w-full h-full px-2 md:px-6 py-2">
                 <!-- Main Horizontal Bar -->
-                <div class="relative w-full h-16 md:h-24 bg-gray-900/80 rounded-xl md:rounded-2xl border-2 border-gray-700/80 shadow-[0_0_30px_rgba(249,115,22,0.3)] backdrop-blur-sm overflow-hidden flex items-center">
+                <div class="relative w-full h-16 md:h-24 pg-gauge bg-gray-900/80 rounded-xl md:rounded-2xl border-2 border-gray-700/80 backdrop-blur-sm overflow-hidden flex items-center">
 
                     <!-- Track Background Gradient -->
                     <div class="absolute inset-0 bg-gradient-to-r from-gray-800/30 via-transparent to-black/60 pointer-events-none z-0"></div>
 
-                    <!-- Liquid Fill (Vivid Orange) -->
-                    <div class="absolute top-0 bottom-0 left-0 bg-gradient-to-r from-orange-400 to-orange-500 transition-all duration-1000 ease-in-out z-10" style="width: ${clampedPercent}%;">
+                    <!-- Liquid Fill -->
+                    <div class="pg-gauge-fill absolute top-0 bottom-0 left-0 transition-all duration-1000 ease-in-out z-10" style="width: ${clampedPercent}%;" ${clampedPercent === 0 ? 'hidden' : ''}>
 
+                        ${clampedPercent >= 7 ? `<div class="pg-gauge-snacks" aria-hidden="true">
+                            <span></span><span></span><span></span>
+                        </div>` : ''}
                         <!-- Diagonal Wave Tip -->
-                        <div class="absolute top-[-50%] bottom-[-50%] -right-8 w-16 bg-orange-500 transform skew-x-[-20deg] overflow-hidden flex items-center justify-center">
+                        <div class="absolute top-[-50%] bottom-[-50%] -right-8 w-16 pg-gauge-tip transform skew-x-[-20deg] overflow-hidden flex items-center justify-center">
                              <!-- Wave Animation (Vertical Ripple on the Edge) -->
                              <div class="absolute inset-0 w-full h-[200%] -top-1/2 animate-wave-vertical opacity-50">
-                                <svg viewBox="0 0 150 500" preserveAspectRatio="none" class="w-full h-full fill-orange-300">
+                                <svg viewBox="0 0 150 500" preserveAspectRatio="none" class="w-full h-full pg-gauge-wave">
                                     <path d="M49.98,0.00 C150.00,149.99 -49.98,349.20 49.98,500.00 L150.00,500.00 L150.00,0.00 Z" />
                                 </svg>
                              </div>
@@ -26939,13 +26942,13 @@ const supervisorGroups = new Map();
                     <div class="absolute inset-0 flex justify-between items-center px-4 md:px-8 z-30 pointer-events-none">
                         <!-- Left: Info -->
                         <div class="flex flex-col items-start">
-                            <span class="text-[10px] md:text-xs font-bold text-gray-400 uppercase tracking-wider mb-0.5 md:mb-1">Realizado</span>
+                            <span class="text-[10px] md:text-xs font-bold text-blue-100 uppercase tracking-wider mb-0.5 md:mb-1">Realizado</span>
                             <span class="text-xs md:text-2xl font-bold text-white drop-shadow-md">${formattedValue}</span>
                         </div>
 
                         <!-- Center: Percentage -->
                         <div class="flex flex-col items-center">
-                             <span class="text-xl md:text-5xl font-black tracking-tighter text-white drop-shadow-[0_0_10px_rgba(251,146,60,0.8)]">
+                             <span class="text-xl md:text-5xl font-black tracking-tighter text-white pg-gauge-percent">
                                 ${displayPercentage}%
                             </span>
                         </div>
