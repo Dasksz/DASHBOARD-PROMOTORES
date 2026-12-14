@@ -2124,3 +2124,43 @@ body[data-app="promotores"] #goals-view .kpi-glow-base button[id^="btn-distribut
 
 body[data-app="promotores"] #wallet-tab-content-losses h4.text-red-400 { color: #f87171 !important; }
 body[data-app="promotores"] #wallet-tab-content-bonus h4.text-blue-400 { color: #93c5fd !important; }
+
+/* A ponta do Dorito é o ponto ativo; edição de texto e gestos mantêm seus cursores. */
+@media (any-pointer: fine) {
+    body[data-app="promotores"] {
+        --pg-dorito-cursor: url('../imagens/cursor-dorito.png') 4 4;
+        cursor: var(--pg-dorito-cursor), auto;
+    }
+    body[data-app="promotores"] .cursor-default {
+        cursor: var(--pg-dorito-cursor), default;
+    }
+    body[data-app="promotores"] :where(
+        a[href], button:not(:disabled), select:not(:disabled), summary,
+        [role="button"], [role="link"], [role="tab"], label[for],
+        input:is([type="checkbox"], [type="radio"], [type="button"], [type="reset"], [type="submit"]):not(:disabled),
+        .cursor-pointer, .hover\:cursor-pointer:hover, .tooltip, .fab-btn, .fab-item, .toast-close-btn,
+        .leaflet-interactive
+    ):not(:where(
+        [aria-disabled="true"], .cursor-not-allowed, .cursor-wait, .cursor-progress,
+        .cursor-grab, .cursor-grabbing, .cursor-crosshair, .cursor-move, .cursor-text,
+        .cursor-col-resize, .cursor-row-resize
+    )),
+    body[data-app="promotores"] :is(
+        #itinerary-days-container label, #floating-filters-toggle,
+        #main-dashboard .dashboard-disclosure-link, .wallet-review-section > summary,
+        #metaRealizadoTableContainer tr, #metaRealizadoClientsTableContainer tr
+    ) {
+        cursor: var(--pg-dorito-cursor), pointer;
+    }
+    body[data-app="promotores"] ::-webkit-calendar-picker-indicator,
+    body[data-app="promotores"] input[type="file"]::file-selector-button {
+        cursor: var(--pg-dorito-cursor), pointer;
+    }
+    body[data-app="promotores"] :where(
+        textarea:not(:disabled), input:not([type]):not(:disabled),
+        input:is([type="text"], [type="search"], [type="email"], [type="tel"], [type="url"], [type="password"], [type="number"]):not(:disabled),
+        [contenteditable]:not([contenteditable="false"]), .cursor-text
+    ) {
+        cursor: text;
+    }
+}
