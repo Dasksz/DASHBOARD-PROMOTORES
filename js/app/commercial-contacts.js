@@ -4,6 +4,7 @@
     let records = [];
     let currentType = 'promotor';
     let initialized = false;
+    let badgeRefreshInFlight = false;
 
     const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -25,6 +26,25 @@
         const result = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(result.error || 'Não foi possível acessar os cadastros comerciais.');
         return result.data;
+    }
+
+    async function refreshAdminBadge() {
+        if ((window.userRole || '').trim().toUpperCase() !== 'ADM' || badgeRefreshInFlight) return;
+        badgeRefreshInFlight = true;
+        try {
+            const result = await request({ action: 'pending_count' });
+            const count = Number(result?.pending_sellers || 0);
+            for (const id of ['user-menu-commercial-contacts-icon-badge', 'user-menu-commercial-contacts-menu-badge']) {
+                const badge = document.getElementById(id);
+                if (!badge) continue;
+                badge.textContent = count > 99 ? '99+' : String(count);
+                badge.classList.toggle('hidden', count === 0);
+            }
+        } catch (error) {
+            console.warn('Não foi possível atualizar o aviso de cadastros comerciais.', error);
+        } finally {
+            badgeRefreshInFlight = false;
+        }
     }
 
     function setStatus(message, error = false) {
@@ -97,6 +117,7 @@
     }
 
     function init() {
+        void refreshAdminBadge();
         if (!initialized) {
             initialized = true;
             document.querySelector('#commercial-contacts-view [data-cc-refresh]')?.addEventListener('click', load);
@@ -139,4 +160,5 @@
     }
 
     window.initCommercialContacts = init;
+    window.refreshCommercialContactsBadge = refreshAdminBadge;
 })();

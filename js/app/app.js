@@ -21525,7 +21525,10 @@ const supervisorGroups = new Map();
         const userMenuRefreshCacheBtn = document.getElementById('user-menu-refresh-cache-btn');
         
         const consolidatedExport = document.getElementById('user-menu-consolidated-export');
-        if (userMenuCommercialContactsBtn && role === 'ADM') userMenuCommercialContactsBtn.classList.remove('hidden');
+        if (userMenuCommercialContactsBtn && role === 'ADM') {
+            userMenuCommercialContactsBtn.classList.remove('hidden');
+            window.refreshCommercialContactsBadge?.();
+        }
         if (consolidatedExport && role === 'ADM') {
             consolidatedExport.classList.remove('hidden');
             consolidatedExport.onclick = () => exportDashboardConsolidated(consolidatedExport);
