@@ -26914,11 +26914,12 @@ const supervisorGroups = new Map();
         const formattedGoal = goal.toLocaleString('pt-BR', {style: 'currency', currency: 'BRL', maximumFractionDigits: 2, minimumFractionDigits: 2});
 
         // Separate speed bands guarantee that some snacks pass faster than others.
-        const speedOffset = Math.floor(Math.random() * 3);
-        const snacks = clampedPercent >= 7 ? [20, 50, 80].map((lane, index) => {
-            const seconds = [5.4, 8.1, 11.2][(index + speedOffset) % 3] + Math.random() * 1.8;
-            const phase = seconds * (0.16 + Math.random() * 0.64);
-            const height = lane + Math.random() * 8 - 4;
+        const snackLanes = [14, 26, 38, 50, 62, 74, 86];
+        const speedOffset = Math.floor(Math.random() * snackLanes.length);
+        const snacks = clampedPercent >= 7 ? snackLanes.map((lane, index) => {
+            const seconds = 5.4 + ((index + speedOffset) % snackLanes.length) * 1.12 + Math.random() * 0.85;
+            const phase = seconds * (0.08 + ((index * 3) % snackLanes.length) * 0.13 + Math.random() * 0.07);
+            const height = lane + Math.random() * 5 - 2.5;
             return `<span style="--pg-snack-duration:${seconds.toFixed(2)}s;--pg-snack-delay:-${phase.toFixed(2)}s;--pg-snack-height:${height.toFixed(1)}%"></span>`;
         }).join('') : '';
 
