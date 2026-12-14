@@ -21529,6 +21529,7 @@ const supervisorGroups = new Map();
             userMenuCommercialContactsBtn.classList.remove('hidden');
             window.refreshCommercialContactsBadge?.();
         }
+        window.dispatchEvent(new CustomEvent('commercial-contacts-role-ready', { detail: { isAdmin: role === 'ADM' } }));
         if (consolidatedExport && role === 'ADM') {
             consolidatedExport.classList.remove('hidden');
             consolidatedExport.onclick = () => exportDashboardConsolidated(consolidatedExport);

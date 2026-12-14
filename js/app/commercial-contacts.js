@@ -161,4 +161,5 @@
 
     window.initCommercialContacts = init;
     window.refreshCommercialContactsBadge = refreshAdminBadge;
+    window.addEventListener('commercial-contacts-role-ready', () => void refreshAdminBadge());
 })();
