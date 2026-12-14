@@ -21301,13 +21301,27 @@ const supervisorGroups = new Map();
 
     // Compress once, before preview/upload. Never fall back to sending the original.
     async function compressImage(file) {
-        if (!file || !file.type.startsWith('image/')) throw new Error('Selecione uma imagem válida.');
-        const url = URL.createObjectURL(file);
+        if (!file?.size) throw new Error('A foto está vazia. Escolha outra imagem.');
+        // Gallery providers may omit the MIME type or use application/octet-stream.
+        const header = new Uint8Array(await file.slice(0, 64).arrayBuffer());
+        const signature = String.fromCharCode(...header);
+        const isHeif = signature.slice(4, 8) === 'ftyp'
+            && /heic|heix|hevc|hevx|mif1|msf1/.test(signature.slice(8));
+        const mime = header[0] === 255 && header[1] === 216 && header[2] === 255 ? 'image/jpeg'
+            : header[0] === 137 && signature.slice(1, 4) === 'PNG' ? 'image/png'
+            : signature.startsWith('RIFF') && signature.slice(8, 12) === 'WEBP' ? 'image/webp'
+            : signature.startsWith('GIF87a') || signature.startsWith('GIF89a') ? 'image/gif'
+            : signature.slice(4, 8) === 'ftyp' && /avif|avis/.test(signature.slice(8)) ? 'image/avif'
+            : isHeif ? 'image/heic' : null;
+        if (!mime) throw new Error('Formato não reconhecido. Use uma foto JPG, PNG ou WebP.');
+        const url = URL.createObjectURL(file.slice(0, file.size, mime));
         try {
             const img = await new Promise((resolve, reject) => {
                 const image = new Image();
                 image.onload = () => resolve(image);
-                image.onerror = () => reject(new Error('Não foi possível abrir a foto. Use uma imagem JPG, PNG ou WebP.'));
+                image.onerror = () => reject(new Error(mime === 'image/heic'
+                    ? 'Este navegador não abre fotos HEIC. Use Tirar foto ou escolha uma cópia em JPG.'
+                    : 'Não foi possível abrir a foto. Tente outra imagem JPG, PNG ou WebP.'));
                 image.src = url;
             });
             let scale = Math.min(1, 1280 / Math.max(img.width, img.height));
@@ -21385,6 +21399,8 @@ const supervisorGroups = new Map();
             const preview = document.getElementById(previewId);
             const count = document.getElementById(countId);
             if (!input || !preview || !count) return;
+            const camera = document.getElementById(inputId + '-camera');
+            const status = document.getElementById('checkout-photo-status');
 
             const updatePreview = () => {
                 preview.innerHTML = '';
@@ -21411,51 +21427,51 @@ const supervisorGroups = new Map();
             if (type === 'antes') window.updateAntesPreview = updatePreview;
             if (type === 'depois') window.updateDepoisPreview = updatePreview;
 
-            input.onchange = async (e) => {
-                if (!e.target.files) return;
-
-                // Show a brief loading indication since compression is async
-                const originalLabel = count.textContent;
-                count.textContent = '(Comprimindo...)';
-
-                const files = Array.from(e.target.files);
+            const addPhotos = async e => {
+                const picker = e.currentTarget;
+                const files = Array.from(picker.files || []);
+                picker.value = '';
+                if (!files.length || checkoutSubmitting) return;
                 const photoSequence = surveyLoadSequence;
                 pendingVisitPhotoJobs++;
+                input.disabled = true;
+                if (camera) camera.disabled = true;
+                count.textContent = '(Preparando...)';
+                if (status) status.textContent = 'Preparando foto…';
                 let added = 0;
-                for (const rawFile of files) {
-                    const savedCount = savedVisitPhotos.filter(photo => photo.tipo === type || (type === 'geral' && !photo.tipo)).length;
-                    if (state.fotos[type].length + savedCount >= state.max[type]) {
-                        window.showToast('warning', 'Limite de ' + state.max[type] + ' fotos para ' + type + '.');
-                        break;
+                let issue = '';
+                try {
+                    for (const rawFile of files) {
+                        if (photoSequence !== surveyLoadSequence) break;
+                        const savedCount = savedVisitPhotos.filter(photo => photo.tipo === type || (type === 'geral' && !photo.tipo)).length;
+                        if (state.fotos[type].length + savedCount >= state.max[type]) {
+                            issue = 'Limite de ' + state.max[type] + ' fotos nesta categoria.';
+                            break;
+                        }
+                        try {
+                            const file = await compressImage(rawFile);
+                            if (photoSequence !== surveyLoadSequence) break;
+                            state.fotos[type].push(file);
+                            added++;
+                        } catch (error) {
+                            issue = error.message || 'Não foi possível preparar a foto. Tente outra imagem.';
+                        }
                     }
-
-                    let file;
-                    try {
-                        file = await compressImage(rawFile);
-                    } catch (error) {
-                        window.showToast('error', error.message);
-                        continue;
+                } finally {
+                    input.disabled = false;
+                    if (camera) camera.disabled = false;
+                    pendingVisitPhotoJobs--;
+                    if (photoSequence === surveyLoadSequence) {
+                        updatePreview();
+                        if (added) window.PrimeCheckoutSurvey?.hidePhotoWarning?.(document.getElementById('modal-relatorio'));
+                        const message = [added ? (added === 1 ? '1 foto pronta para enviar.' : added + ' fotos prontas para enviar.') : '', issue].filter(Boolean).join(' ');
+                        if (status) status.textContent = message;
+                        else if (issue) window.showToast('warning', issue);
                     }
-
-                    if (file.size > 5 * 1024 * 1024) {
-                        if (window.showToast) window.showToast('error', `A imagem ${window.escapeHtml(file.name)} ainda excede o limite de 5MB após compressão.`);
-                        continue;
-                    }
-                    if (photoSequence !== surveyLoadSequence) break;
-                    if (state.fotos[type].length + savedCount >= state.max[type]) break;
-                    state.fotos[type].push(file);
-                    added++;
                 }
-
-                pendingVisitPhotoJobs--;
-                if (photoSequence !== surveyLoadSequence) return;
-                if (added > 0) {
-                    updatePreview();
-                } else {
-                    count.textContent = originalLabel; // Restore if nothing added
-                }
-                input.value = '';
             };
+            input.onchange = addPhotos;
+            if (camera) camera.onchange = addPhotos;
 
             updatePreview();
         };
@@ -25289,6 +25305,8 @@ const supervisorGroups = new Map();
         const submit = form.querySelector('button[type="submit"]');
         const notice = document.getElementById('visita-prefill-notice');
         form.reset();
+        const photoStatus = document.getElementById('checkout-photo-status');
+        if (photoStatus) photoStatus.textContent = '';
         document.getElementById('visita-atual-id').value = visitId;
         savedVisitPhotos = [];
         resetCustomFileInput();
@@ -26541,6 +26559,7 @@ const supervisorGroups = new Map();
                             .from('visitas-images')
                             .upload(fileName, file, { cacheControl: '3600', upsert: false });
 
+                        if (uploadError) console.warn('Foto do checkout não enviada:', uploadError.statusCode || uploadError.name);
                         if (!uploadError) {
                             const { data: publicUrlData } = window.supabaseClient
                                 .storage
@@ -26564,7 +26583,7 @@ const supervisorGroups = new Map();
                 }
 
                 if (fotosArray.length !== savedVisitPhotos.length + selectedPhotoCount) {
-                    throw new Error('Não foi possível enviar todas as fotos. Tente novamente.');
+                    throw new Error('Não foi possível enviar todas as fotos. Confira a conexão e toque em Finalizar checkout novamente.');
                 }
 
                 btn.innerHTML = 'Finalizando checkout...';

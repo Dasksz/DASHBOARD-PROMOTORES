@@ -79,7 +79,7 @@
     <script src="https://cdn.jsdelivr.net/npm/flatpickr" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/pt.js" defer></script>
     <link rel="stylesheet" href="css/styles.css">
-    <link rel="stylesheet" href="css/checkout-survey.css?v=1">
+    <link rel="stylesheet" href="css/checkout-survey.css?v=20261214-photo">
     <style>
         .glass-card {
             background: rgba(20, 20, 20, 0.6);
@@ -3799,6 +3799,7 @@
                 <h4 class="checkout-section-label">03 / Fotos da visita <span class="checkout-optional normal-case">(obrigatório)</span></h4>
                 <p class="text-sm text-slate-400">Anexe pelo menos uma foto, mesmo se deixar a descrição em branco.</p>
                 
+                <p id="checkout-photo-status" class="text-sm text-slate-300" role="status" aria-live="polite"></p>
                 <div id="visita-fotos-salvas" class="flex flex-wrap gap-2" aria-label="Fotos já salvas nesta visita"></div>
                 <!-- Tipo de Foto Toggle -->
                 <div class="flex bg-slate-800 rounded-lg p-1 gap-1 border border-slate-700">
@@ -3810,10 +3811,16 @@
                 <div id="fotos-geral-container" class="space-y-3">
                     <div class="flex items-center justify-between">
                         <label class="text-sm font-medium text-slate-300">Fotos Gerais <span id="count-geral" class="text-brand-orange text-xs">(0/4)</span></label>
-                        <button type="button" onclick="document.getElementById('input-foto-geral').click()" class="text-xs bg-slate-700 hover:bg-slate-600 text-white px-3 py-1.5 rounded-lg flex items-center gap-1 transition-colors focus-visible:ring-2 focus-visible:ring-[#FF5E00] focus-visible:outline-none focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg> Add Foto
-                        </button>
-                        <input type="file" id="input-foto-geral" aria-label="Upload de Foto Geral" accept="image/*" multiple class="hidden focus-visible:ring-2 focus-visible:ring-[#FF5E00] focus-visible:outline-none focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900">
+                        <div class="checkout-photo-actions">
+                            <label class="checkout-photo-picker">
+                                Tirar foto
+                                <input type="file" id="input-foto-geral-camera" aria-label="Tirar foto: geral" accept="image/*" capture="environment">
+                            </label>
+                            <label class="checkout-photo-picker">
+                                Galeria
+                                <input type="file" id="input-foto-geral" aria-label="Escolher foto da galeria: geral" accept="image/*" multiple>
+                            </label>
+                        </div>
                     </div>
                     <!-- Previews -->
                     <div id="preview-geral" class="grid grid-cols-3 sm:grid-cols-4 gap-2"></div>
@@ -3828,10 +3835,16 @@
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
                                 Antes <span id="count-antes" class="text-slate-400 text-xs ml-1">(0/2)</span>
                             </label>
-                            <button type="button" onclick="document.getElementById('input-foto-antes').click()" class="text-xs bg-red-900/30 hover:bg-red-900/50 text-red-300 px-3 py-1.5 rounded-lg flex items-center gap-1 transition-colors focus-visible:ring-2 focus-visible:ring-[#FF5E00] focus-visible:outline-none focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900">
-                                Add Foto
-                            </button>
-                            <input type="file" id="input-foto-antes" aria-label="Upload de Foto Antes" accept="image/*" multiple class="hidden focus-visible:ring-2 focus-visible:ring-[#FF5E00] focus-visible:outline-none focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900">
+                            <div class="checkout-photo-actions">
+                            <label class="checkout-photo-picker">
+                                Tirar foto
+                                <input type="file" id="input-foto-antes-camera" aria-label="Tirar foto: antes" accept="image/*" capture="environment">
+                            </label>
+                            <label class="checkout-photo-picker">
+                                Galeria
+                                <input type="file" id="input-foto-antes" aria-label="Escolher foto da galeria: antes" accept="image/*" multiple>
+                            </label>
+                        </div>
                         </div>
                         <div id="preview-antes" class="grid grid-cols-3 sm:grid-cols-4 gap-2 min-h-[4rem]"></div>
                     </div>
@@ -3843,10 +3856,16 @@
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
                                 Depois <span id="count-depois" class="text-slate-400 text-xs ml-1">(0/2)</span>
                             </label>
-                            <button type="button" onclick="document.getElementById('input-foto-depois').click()" class="text-xs bg-green-900/30 hover:bg-green-900/50 text-green-300 px-3 py-1.5 rounded-lg flex items-center gap-1 transition-colors focus-visible:ring-2 focus-visible:ring-[#FF5E00] focus-visible:outline-none focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900">
-                                Add Foto
-                            </button>
-                            <input type="file" id="input-foto-depois" aria-label="Upload de Foto Depois" accept="image/*" multiple class="hidden focus-visible:ring-2 focus-visible:ring-[#FF5E00] focus-visible:outline-none focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900">
+                            <div class="checkout-photo-actions">
+                            <label class="checkout-photo-picker">
+                                Tirar foto
+                                <input type="file" id="input-foto-depois-camera" aria-label="Tirar foto: depois" accept="image/*" capture="environment">
+                            </label>
+                            <label class="checkout-photo-picker">
+                                Galeria
+                                <input type="file" id="input-foto-depois" aria-label="Escolher foto da galeria: depois" accept="image/*" multiple>
+                            </label>
+                        </div>
                         </div>
                         <div id="preview-depois" class="grid grid-cols-3 sm:grid-cols-4 gap-2 min-h-[4rem]"></div>
                     </div>

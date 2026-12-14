@@ -27,3 +27,15 @@
 .checkout-legend { margin-left:-.2rem; padding:0 .2rem; max-width:100%; }
 @media (min-width:560px) { .checkout-choice-list { grid-template-columns:1fr 1fr; } }
 #modal-relatorio .bg-modal-content { background:#0a1220 !important; }
+
+/* The native input receives the tap directly, without a synthetic click. */
+.checkout-photo-actions { display: flex; flex-wrap: wrap; gap: .375rem; justify-content: end; }
+.checkout-photo-picker {
+    position: relative; display: inline-flex; align-items: center; min-height: 44px;
+    background: #263448; color: #fff; padding: .35rem .7rem; border-radius: .5rem;
+    font-size: .75rem; font-weight: 700; cursor: pointer;
+}
+.checkout-photo-picker:focus-within { outline: 2px solid #fb923c; outline-offset: 2px; }
+.checkout-photo-picker input {
+    position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer;
+}

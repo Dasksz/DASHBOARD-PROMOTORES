@@ -56,9 +56,10 @@ function section(start, end) {
       let currentActionClientCode='999999',currentActionClientName='Teste',isRoteiroMode=false,myMonthVisits=new Map();
       function renderRoteiroView(){}
       function openActionModal(){}
-      function resetCustomFileInput(){for(const k of ['geral','antes','depois'])window.visitaFotosState.fotos[k]=[];}
+
       return await eval('(async()=>{'+code+`
         visitaAbertaId=42; clienteEmVisitaId='999999';
+        initCustomFileInput();
         const form=document.getElementById('form-visita');
         const modal=document.getElementById('modal-relatorio');
         const scores=[...form.querySelectorAll('select')];
@@ -90,15 +91,29 @@ function section(start, end) {
         const blob=await new Promise(r=>canvas.toBlob(r,'image/png'));
         const photo=await compressImage(new File([blob],'camera.png',{type:'image/png'}));
         check(photo.type==='image/jpeg' && photo.size<=250*1024,'existing photo compression works');
-        window.visitaFotosState.fotos.geral=[photo];
+        const status = document.getElementById('checkout-photo-status');
+        const camera = document.getElementById('input-foto-geral-camera');
+        const gallery = document.getElementById('input-foto-geral');
+        const attach = async (input, file) => {
+          const dt = new DataTransfer(); dt.items.add(file); input.files = dt.files;
+          await input.onchange({currentTarget:input});
+        };
+        check(camera.getAttribute('capture')==='environment' && !camera.multiple && gallery.multiple && !gallery.hasAttribute('capture'),'camera and gallery use separate native pickers');
+        await attach(gallery, new File(['not an image'],'invalid.jpg',{type:'image/jpeg'}));
+        check(status.textContent.includes('Formato não reconhecido') && !pendingVisitPhotoJobs && !gallery.disabled,'invalid photo explains the problem and allows retry');
+        await attach(gallery, new File([blob],'galeria.png',{type:''}));
+        check(status.textContent.includes('1 foto pronta') && window.visitaFotosState.fotos.geral[0]?.type==='image/jpeg','gallery accepts a valid photo with a missing MIME type');
+        await tick();
+        check(document.querySelectorAll('#preview-geral img').length===1,'selected gallery photo shows a preview');
         uploadFails=true;
         form.requestSubmit();await tick();
         check(updates===0 && lastToast.includes('enviar todas as fotos'),'failed optional upload does not close the visit');
         uploadFails=false;window.visitaFotosState.fotos.geral=[];
         const beforeMissingPhoto=gpsCalls;
         form.requestSubmit();await tick();
-        check(updates===0 && gpsCalls===beforeMissingPhoto && lastToast.includes('pelo menos uma foto'),'blank description still requires one photo');
-        window.visitaFotosState.fotos.geral=[photo];
+        check(updates===0 && gpsCalls===beforeMissingPhoto && (lastToast.includes('pelo menos uma foto') || modal.querySelector('.checkout-photo-toast').textContent.includes('pelo menos uma foto')),'blank description still requires one photo');
+        await attach(camera, new File([blob],'camera.png',{type:'application/octet-stream'}));
+        check(status.textContent.includes('1 foto pronta') && window.visitaFotosState.fotos.geral.length===1,'camera result is prepared and attached');
         form.requestSubmit();await tick();
         check(updates===1 && current.checkout_at && visitaAbertaId===null,'one update stores and closes with a photo and no description');
         check(current.respostas.fotos.length===1 && !current.respostas.questionario_checkout.descricao,'one uploaded photo is enough');
@@ -110,7 +125,7 @@ function section(start, end) {
         desc.value='Comentário opcional com evidência';
         const beforePhotoGate=gpsCalls;
         form.requestSubmit();await tick();
-        check(updates===1 && gpsCalls===beforePhotoGate && lastToast.includes('pelo menos uma foto'),'photo is also required when the description is filled');
+        check(updates===1 && gpsCalls===beforePhotoGate && (lastToast.includes('pelo menos uma foto') || modal.querySelector('.checkout-photo-toast').textContent.includes('pelo menos uma foto')),'photo is also required when the description is filled');
         window.visitaFotosState.fotos.geral=[photo];
         gpsFailed=true;window.confirm=()=>false;
         form.requestSubmit();await tick();
@@ -126,11 +141,23 @@ function section(start, end) {
         section('    const VISIT_SURVEY_FIELDS','    async function fetchMyVisits()'),
         section('    async function fazerCheckIn(clientCode)','    async function openGeoUpdateModal'),
         section('    async function obterLocalizacaoCheckout()', '    // --- Navigation Helpers ---'),
-        section('    async function compressImage(file)','    function initCustomFileInput()'),
+        source.slice(source.indexOf('    async function compressImage(file)'), source.indexOf("        const inputGallery = document.getElementById('visita-foto-input');")) + '\n    }',
         section('    // Bind Form Submit','    function renderWeeklyComparisonAmChart(')
       ].join('\n')
     });
-    console.log(result.join('\n'));
+    await page.addStyleTag({content:read('css/checkout-survey.css')+'\n.hidden {display:none}'});
+    await page.locator('#modal-relatorio').evaluate(el=>el.classList.remove('hidden'));
+    for(const types of [['geral'],['antes','depois']]) {
+      await page.locator(types[0]==='geral'?'#foto-tipo-geral':'#foto-tipo-antes-depois').click();
+      for(const type of types) for(const suffix of ['-camera','']) {
+        const input=page.locator('#input-foto-'+type+suffix);
+        const [chooser]=await Promise.all([page.waitForEvent('filechooser'),input.click()]);
+        assert.equal(await chooser.element().getAttribute('id'),'input-foto-'+type+suffix);
+        assert.equal(chooser.isMultiple(),!suffix);
+        await chooser.setFiles([]);
+      }
+    }
+    console.log(result.join('\n')+'\nAll six camera/gallery controls open their respective native picker.');
     assert.match(source,/bind\(btnCheckOut, \(\) => abrirPesquisa\(\)\)/);
     assert.doesNotMatch(html,/id="btn-acao-pesquisa"/);
     assert.match(html,/antes: 2,\s+depois: 2/);
