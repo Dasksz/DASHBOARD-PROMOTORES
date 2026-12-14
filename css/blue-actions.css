@@ -1,0 +1,173 @@
+/* Promotores: the blue action palette is scoped to interactive controls.
+   Existing utility class names also act as state flags in JS; leave those intact.
+   KPIs, charts, map markers and status badges keep their own colors. */
+body[data-app="promotores"] {
+    --action-blue: #1d4ed8;
+    --action-hover: #1e40af;
+    --action-label: #93c5fd;
+    --action-focus: #60a5fa;
+    --action-tint: rgba(37, 99, 235, .16);
+}
+
+body[data-app="promotores"] :where(button, a[href], summary, [role="button"], [role="tab"], [role="switch"], input[type="button"], input[type="submit"], input[type="reset"], label[for], .nav-link, .mobile-nav-link, .checkout-photo-picker):is(
+    [class~="bg-[#FF5E00]"],
+    [class~="bg-brand-orange"],
+    [class~="bg-orange-500"],
+    [class~="bg-orange-600"],
+    [class~="bg-orange-700"]
+) { background-color: var(--action-blue) !important; }
+
+body[data-app="promotores"] :where(button, a[href], summary, [role="button"], [role="tab"], [role="switch"], input[type="button"], input[type="submit"], input[type="reset"], label[for], .nav-link, .mobile-nav-link, .checkout-photo-picker):is(
+    [class~="bg-orange-900"]
+) { background-color: #172d56 !important; }
+
+body[data-app="promotores"] :where(button, a[href], summary, [role="button"], [role="tab"], [role="switch"], input[type="button"], input[type="submit"], input[type="reset"], label[for], .nav-link, .mobile-nav-link, .checkout-photo-picker):is(
+    [class~="bg-[#FF5E00]/10"],
+    [class~="bg-orange-500/5"],
+    [class~="bg-orange-500/10"],
+    [class~="bg-orange-900/10"],
+    [class~="bg-brand-orange/10"]
+) { background-color: rgba(37, 99, 235, .12) !important; }
+
+body[data-app="promotores"] :where(button, a[href], summary, [role="button"], [role="tab"], [role="switch"], input[type="button"], input[type="submit"], input[type="reset"], label[for], .nav-link, .mobile-nav-link, .checkout-photo-picker):is(
+    [class~="bg-[#FF5E00]/20"],
+    [class~="bg-brand-orange/20"],
+    [class~="bg-orange-500/20"],
+    [class~="bg-orange-900/20"],
+    [class~="bg-orange-900/30"],
+    [class~="bg-orange-900/50"]
+) { background-color: var(--action-tint) !important; }
+
+body[data-app="promotores"] :where(button, a[href], summary, [role="button"], [role="tab"], [role="switch"], input[type="button"], input[type="submit"], input[type="reset"], label[for], .nav-link, .mobile-nav-link, .checkout-photo-picker):is(
+    [class~="hover:bg-[#CC4A00]"],
+    [class~="hover:bg-[#FF7A33]"],
+    [class~="hover:bg-[#FF5E00]"],
+    [class~="hover:bg-orange-500"],
+    [class~="hover:bg-orange-600"],
+    [class~="hover:bg-orange-700"]
+):hover { background-color: var(--action-hover) !important; }
+
+body[data-app="promotores"] :where(button, a[href], summary, [role="button"], [role="tab"], [role="switch"], input[type="button"], input[type="submit"], input[type="reset"], label[for], .nav-link, .mobile-nav-link, .checkout-photo-picker):is(
+    [class~="hover:bg-brand-orange/20"],
+    [class~="hover:bg-orange-500/10"]
+):hover { background-color: var(--action-tint) !important; }
+
+body[data-app="promotores"] :where(button, a[href], summary, [role="button"], [role="tab"], [role="switch"], input[type="button"], input[type="submit"], input[type="reset"], label[for], .nav-link, .mobile-nav-link, .checkout-photo-picker):is(
+    [class~="text-[#FF5E00]"],
+    [class~="text-brand-orange"],
+    [class~="text-orange-100"],
+    [class~="text-orange-200"],
+    [class~="text-orange-300"],
+    [class~="text-orange-400"],
+    [class~="text-orange-500"],
+    [class~="text-orange-600/70"]
+) { color: var(--action-label) !important; }
+
+body[data-app="promotores"] :where(button, a[href], summary, [role="button"], [role="tab"], [role="switch"], input[type="button"], input[type="submit"], input[type="reset"], label[for], .nav-link, .mobile-nav-link, .checkout-photo-picker):is(
+    [class~="hover:text-[#CC4A00]"],
+    [class~="hover:text-[#FF5E00]"],
+    [class~="hover:text-brand-orange"]
+):hover { color: #bfdbfe !important; }
+
+body[data-app="promotores"] :where(button, a[href], summary, [role="button"], [role="tab"], [role="switch"], input[type="button"], input[type="submit"], input[type="reset"], label[for], .nav-link, .mobile-nav-link, .checkout-photo-picker):is(
+    [class~="border-[#FF5E00]"],
+    [class~="border-orange-500"]
+) { border-color: var(--action-focus) !important; }
+
+body[data-app="promotores"] :where(button, a[href], summary, [role="button"], [role="tab"], [role="switch"], input[type="button"], input[type="submit"], input[type="reset"], label[for], .nav-link, .mobile-nav-link, .checkout-photo-picker):is(
+    [class~="border-brand-orange/30"],
+    [class~="border-orange-500/20"],
+    [class~="border-orange-500/30"]
+) { border-color: rgba(96, 165, 250, .34) !important; }
+
+body[data-app="promotores"] :where(button, a[href], summary, [role="button"], [role="tab"], [role="switch"], input[type="button"], input[type="submit"], input[type="reset"], label[for], .nav-link, .mobile-nav-link, .checkout-photo-picker):is(
+    [class~="border-l-orange-500"]
+) { border-left-color: var(--action-focus) !important; }
+
+body[data-app="promotores"] :where(button, a[href], summary, [role="button"], [role="tab"], [role="switch"], input[type="button"], input[type="submit"], input[type="reset"], label[for], .nav-link, .mobile-nav-link, .checkout-photo-picker):is(
+    [class~="hover:border-[#FF5E00]"],
+    [class~="hover:border-orange-500"]
+):hover { border-color: var(--action-focus) !important; }
+
+body[data-app="promotores"] :where(button, a[href], summary, [role="button"], [role="tab"], [role="switch"], input[type="button"], input[type="submit"], input[type="reset"], label[for], .nav-link, .mobile-nav-link, .checkout-photo-picker):is(
+    [class~="hover:border-l-[#FF5E00]"]
+):hover { border-left-color: var(--action-focus) !important; }
+
+body[data-app="promotores"] :where(button, a[href], summary, [role="button"], [role="tab"], [role="switch"], input[type="button"], input[type="submit"], input[type="reset"], label[for], .nav-link, .mobile-nav-link, .checkout-photo-picker):is(
+    [class~="focus-visible:ring-[#FF5E00]"],
+    [class~="focus-visible:ring-orange-500"]
+):focus-visible { --tw-ring-color: var(--action-focus) !important; }
+
+body[data-app="promotores"] :where(button, a[href], summary, [role="button"], [role="tab"], [role="switch"], input[type="button"], input[type="submit"], input[type="reset"], label[for], .nav-link, .mobile-nav-link, .checkout-photo-picker):is(
+    [class~="focus:ring-[#FF5E00]"],
+    [class~="focus:ring-orange-500"]
+):focus { --tw-ring-color: var(--action-focus) !important; }
+
+body[data-app="promotores"] :where(button, a[href], summary, [role="button"], [role="tab"], [role="switch"], input[type="button"], input[type="submit"], input[type="reset"], label[for], .nav-link, .mobile-nav-link, .checkout-photo-picker):is(
+    [class~="focus:border-[#FF5E00]"]
+):focus { border-color: var(--action-focus) !important; }
+
+body[data-app="promotores"] :where(button, a[href], summary, [role="button"], [role="tab"], [role="switch"], input[type="button"], input[type="submit"], input[type="reset"], label[for], .nav-link, .mobile-nav-link, .checkout-photo-picker):is(
+    [class~="shadow-[#FF5E00]/30"],
+    [class~="shadow-orange-900/50"]
+) { --tw-shadow-color: rgba(37, 99, 235, .3) !important; --tw-shadow: var(--tw-shadow-colored); }
+
+body[data-app="promotores"] :where(button, a[href], summary, [role="button"], [role="tab"], [role="switch"], input[type="button"], input[type="submit"], input[type="reset"], label[for], .nav-link, .mobile-nav-link, .checkout-photo-picker):is(
+    [class~="from-[#FF5E00]"],
+    [class~="from-brand-orange"]
+) { background-image: linear-gradient(90deg, #1d4ed8, #155eaa) !important; }
+
+body[data-app="promotores"] :where(button, a[href], summary, [role="button"], [role="tab"], [role="switch"], input[type="button"], input[type="submit"], input[type="reset"], label[for], .nav-link, .mobile-nav-link, .checkout-photo-picker):is(
+    [class~="hover:from-[#CC4A00]"],
+    [class~="hover:from-orange-500"]
+):hover { background-image: linear-gradient(90deg, #1e40af, #124982) !important; }
+
+body[data-app="promotores"] :where(button, a[href], summary, [role="button"], [role="tab"], [role="switch"], input[type="button"], input[type="submit"], input[type="reset"], label[for], .nav-link, .mobile-nav-link, .checkout-photo-picker) :is(
+    [class~="bg-[#FF5E00]/10"],
+    [class~="bg-brand-orange/10"],
+    [class~="bg-orange-500/10"]
+) { background-color: var(--action-tint) !important; }
+
+body[data-app="promotores"] :where(button, a[href], summary, [role="button"], [role="tab"], [role="switch"], input[type="button"], input[type="submit"], input[type="reset"], label[for], .nav-link, .mobile-nav-link, .checkout-photo-picker) :is(
+    [class~="text-[#FF5E00]"],
+    [class~="text-brand-orange"],
+    [class~="text-orange-400"],
+    [class~="text-orange-500"]
+) { color: var(--action-label); }
+
+body[data-app="promotores"] :where(button, a[href], summary, [role="button"], [role="tab"], [role="switch"], input[type="button"], input[type="submit"], input[type="reset"], label[for], .nav-link, .mobile-nav-link, .checkout-photo-picker):hover :is(
+    [class~="group-hover:bg-[#FF5E00]"],
+    [class~="group-hover:bg-orange-500"]
+) { background-color: var(--action-blue) !important; }
+
+body[data-app="promotores"] :where(button, a[href], summary, [role="button"], [role="tab"], [role="switch"], input[type="button"], input[type="submit"], input[type="reset"], label[for], .nav-link, .mobile-nav-link, .checkout-photo-picker):hover :is(
+    [class~="group-hover:bg-[#CC4A00]/20"]
+) { background-color: rgba(37, 99, 235, .23) !important; }
+
+body[data-app="promotores"] :where(button, a[href], summary, [role="button"], [role="tab"], [role="switch"], input[type="button"], input[type="submit"], input[type="reset"], label[for], .nav-link, .mobile-nav-link, .checkout-photo-picker):hover :is(
+    [class~="group-hover:text-[#FF5E00]"]
+) { color: #bfdbfe !important; }
+
+body[data-app="promotores"] label .peer:checked ~ [class~="peer-checked:bg-[#FF5E00]"] { background-color: var(--action-blue) !important; }
+body[data-app="promotores"] label .peer:checked ~ [class~="peer-checked:border-[#FF5E00]"] { border-color: var(--action-focus) !important; }
+body[data-app="promotores"] :is(input[type="checkbox"], input[type="radio"])[class~="accent-orange-500"] { accent-color: var(--action-blue); }
+body[data-app="promotores"] input[type="file"][class~="file:bg-[#FF5E00]"]::file-selector-button { background-color: var(--action-blue) !important; }
+body[data-app="promotores"] input[type="file"][class~="hover:file:bg-[#CC4A00]"]:hover::file-selector-button { background-color: var(--action-hover) !important; }
+
+/* Controls with bespoke component styles. */
+body[data-app="promotores"] :is(.fornecedor-btn.active, .group-btn.active, .fab-btn) { background-color: var(--action-blue) !important; }
+body[data-app="promotores"] .fab-btn:hover { background-color: var(--action-hover) !important; }
+body[data-app="promotores"] .nav-link::after { background: linear-gradient(90deg, #2563eb, #60a5fa); }
+body[data-app="promotores"] #main-dashboard .dashboard-disclosure-link:hover { color: var(--action-label); }
+body[data-app="promotores"] .wallet-review-section > summary { color: var(--action-label); }
+body[data-app="promotores"] #main-dashboard .dashboard-disclosure-link:focus-visible,
+body[data-app="promotores"] .wallet-review-section :is(button, summary):focus-visible,
+body[data-app="promotores"] .checkout-photo-picker:focus-within,
+body[data-app="promotores"] .checkout-choice:focus-within { outline-color: var(--action-focus); }
+body[data-app="promotores"] .checkout-choice input { accent-color: var(--action-blue); }
+body[data-app="promotores"] .checkout-choice:has(input:checked) { border-color: var(--action-focus); background: var(--action-tint); }
+body[data-app="promotores"] .flatpickr-day:not(.flatpickr-disabled):is(.inRange, :hover, :focus) { background: var(--action-tint) !important; border-color: rgba(96, 165, 250, .34) !important; }
+body[data-app="promotores"] .flatpickr-day:not(.flatpickr-disabled):is(.selected, .startRange, .endRange) { background: var(--action-blue) !important; border-color: var(--action-blue) !important; }
+body[data-app="promotores"] .flatpickr-day:not(.flatpickr-disabled).today { border-color: var(--action-focus) !important; }
+body[data-app="promotores"] .flatpickr-months :is(.flatpickr-prev-month, .flatpickr-next-month):hover svg { fill: var(--action-focus) !important; }
+
