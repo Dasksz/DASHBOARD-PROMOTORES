@@ -2043,6 +2043,7 @@ span.flatpickr-weekday {
 #top-products-variation-table-body [class~="text-emerald-400"] { color: #7dd3fc; }
 #top-products-variation-table-body [class~="bg-emerald-500/10"] { background-color: rgba(56, 189, 248, .12); }
 #top-products-variation-table-body [class~="border-emerald-500/20"] { border-color: rgba(56, 189, 248, .3); }
+#top-products-variation-table-body tr:hover [class~="group-hover:text-[#FF5E00]"] { color: #7dd3fc; }
 
 /* Cards de indicadores e atalhos: superfície neutra, halo azul e cor nos ícones. */
 body[data-app="promotores"] {
