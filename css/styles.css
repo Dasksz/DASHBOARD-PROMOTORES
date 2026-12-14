@@ -919,7 +919,7 @@ html.light .bg-green-900\/30 {
     border-radius: 28px;
     overflow: hidden;
     box-shadow: 0 30px 60px -12px rgba(0, 0, 0, 0.8);
-    background: url('../imagens/BANNERINICIO.jpeg') center/cover no-repeat;
+    background: #071646 url('../imagens/BANNER-CHEETOS-ONDA.webp') right center/cover no-repeat;
     border: 1px solid rgba(255, 255, 255, 0.08);
     margin-bottom: 2rem; /* Replace mb-8 utility */
 }
@@ -958,7 +958,7 @@ html.light .bg-green-900\/30 {
 }
 
 .brand-tag {
-    background: linear-gradient(90deg, #ff6600, #ff9900);
+    background: linear-gradient(90deg, #0843a0, #075cae);
     color: white;
     padding: 5px 16px;
     border-radius: 99px;
@@ -968,7 +968,7 @@ html.light .bg-green-900\/30 {
     letter-spacing: 0.1em;
     width: fit-content;
     margin-bottom: 16px;
-    box-shadow: 0 4px 15px rgba(255, 102, 0, 0.3);
+    box-shadow: 0 4px 15px rgba(8, 67, 160, 0.35);
 }
 
 .user-greeting {
@@ -1909,12 +1909,12 @@ span.flatpickr-weekday {
     #main-dashboard > .container { padding: 16px; }
     #main-dashboard #banner-container {
         height: 156px; padding-top: 0; background-size: auto 100%;
-        background-position: right center; background-color: #40200e;
+        background-position: right center; background-color: #071646;
         border-radius: 18px; margin-bottom: 24px;
     }
     #main-dashboard #banner-container::before {
         content: ''; position: absolute; inset: 0;
-        background: linear-gradient(90deg, rgba(21,12,6,.88), rgba(21,12,6,.55) 48%, rgba(21,12,6,0) 78%);
+        background: linear-gradient(90deg, rgba(3,12,40,.92), rgba(3,12,40,.62) 48%, rgba(3,12,40,0) 82%);
     }
     #main-dashboard #banner-container .content-overlay {
         height: 100%; max-width: 72%; padding: 14px 16px;
