@@ -26913,6 +26913,15 @@ const supervisorGroups = new Map();
         const formattedValue = value.toLocaleString('pt-BR', {style: 'currency', currency: 'BRL', maximumFractionDigits: 2, minimumFractionDigits: 2});
         const formattedGoal = goal.toLocaleString('pt-BR', {style: 'currency', currency: 'BRL', maximumFractionDigits: 2, minimumFractionDigits: 2});
 
+        // Separate speed bands guarantee that some snacks pass faster than others.
+        const speedOffset = Math.floor(Math.random() * 3);
+        const snacks = clampedPercent >= 7 ? [20, 50, 80].map((lane, index) => {
+            const seconds = [5.4, 8.1, 11.2][(index + speedOffset) % 3] + Math.random() * 1.8;
+            const phase = seconds * (0.16 + Math.random() * 0.64);
+            const height = lane + Math.random() * 8 - 4;
+            return `<span style="--pg-snack-duration:${seconds.toFixed(2)}s;--pg-snack-delay:-${phase.toFixed(2)}s;--pg-snack-height:${height.toFixed(1)}%"></span>`;
+        }).join('') : '';
+
         const html = `
             <div class="flex flex-col justify-center w-full h-full px-2 md:px-6 py-2">
                 <!-- Main Horizontal Bar -->
@@ -26924,8 +26933,8 @@ const supervisorGroups = new Map();
                     <!-- Liquid Fill -->
                     <div class="pg-gauge-fill absolute top-0 bottom-0 left-0 transition-all duration-1000 ease-in-out z-10" style="width: ${clampedPercent}%;" ${clampedPercent === 0 ? 'hidden' : ''}>
 
-                        ${clampedPercent >= 7 ? `<div class="pg-gauge-snacks" aria-hidden="true">
-                            <span></span><span></span><span></span>
+                        ${snacks ? `<div class="pg-gauge-snacks" aria-hidden="true">
+                            ${snacks}
                         </div>` : ''}
                         <!-- Diagonal Wave Tip -->
                         <div class="absolute top-[-50%] bottom-[-50%] -right-8 w-16 pg-gauge-tip transform skew-x-[-20deg] overflow-hidden flex items-center justify-center">
