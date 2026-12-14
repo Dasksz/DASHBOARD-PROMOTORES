@@ -2033,3 +2033,9 @@ span.flatpickr-weekday {
     .wallet-review-list { grid-template-columns: minmax(0,1fr); }
     .wallet-review-section, .wallet-review-card { padding: 12px; }
 }
+
+/* Top Produtos: a cor positiva acompanha o tema azul sem mudar os alertas de queda. */
+#top-products-variation-table-body [class~="bg-emerald-500"] { background-color: #38bdf8; }
+#top-products-variation-table-body [class~="text-emerald-400"] { color: #7dd3fc; }
+#top-products-variation-table-body [class~="bg-emerald-500/10"] { background-color: rgba(56, 189, 248, .12); }
+#top-products-variation-table-body [class~="border-emerald-500/20"] { border-color: rgba(56, 189, 248, .3); }
