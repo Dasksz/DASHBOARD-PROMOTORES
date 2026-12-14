@@ -2039,3 +2039,83 @@ span.flatpickr-weekday {
 #top-products-variation-table-body [class~="text-emerald-400"] { color: #7dd3fc; }
 #top-products-variation-table-body [class~="bg-emerald-500/10"] { background-color: rgba(56, 189, 248, .12); }
 #top-products-variation-table-body [class~="border-emerald-500/20"] { border-color: rgba(56, 189, 248, .3); }
+
+/* Cards de indicadores e atalhos: superfície neutra, halo azul e cor nos ícones. */
+body[data-app="promotores"] {
+    --pg-card-night: #0e192c;
+    --pg-card-edge: #293c57;
+    --pg-card-halo: 0 6px 19px rgba(1, 7, 17, .17), 0 0 22px -3px rgba(63, 132, 241, .38);
+    --pg-card-icon-mid: #6399ff;
+    --pg-card-icon-light: #77bfff;
+    --pg-card-icon-cyan: #55d9ee;
+    --pg-card-icon-ice: #c5e3ff;
+    --pg-card-icon-sky: #7dd3fc;
+}
+body[data-app="promotores"] :is(
+    .kpi-card,
+    .kpi-glow-base,
+    #dashboard-shortcuts > button,
+    #consultas-view button.glass-panel,
+    #wallet-tab-content-losses > div:has(#wallet-total-losses),
+    #wallet-tab-content-bonus > div:has(#wallet-total-bonus)
+) {
+    background-color: var(--pg-card-night) !important;
+    background-image: none !important;
+    border: 1px solid var(--pg-card-edge) !important;
+    box-shadow: var(--pg-card-halo) !important;
+}
+
+body[data-app="promotores"] :where(.kpi-card, .kpi-glow-base, #dashboard-shortcuts > button, #consultas-view button.glass-panel) {
+    --pg-card-icon: var(--pg-card-icon-mid);
+}
+body[data-app="promotores"] :is(.kpi-glow-green, #dashboard-shortcuts > :nth-child(1)) { --pg-card-icon: var(--pg-card-icon-light); }
+body[data-app="promotores"] :is(.kpi-glow-purple, #dashboard-shortcuts > :nth-child(3), #consultas-view button:has(> .text-purple-400), #btn-consultas-mix) { --pg-card-icon: var(--pg-card-icon-cyan); }
+body[data-app="promotores"] :is(.kpi-glow-yellow, #dashboard-shortcuts > :nth-child(4), #consultas-view button:has(> .text-yellow-400), #btn-consultas-inovacoes) { --pg-card-icon: var(--pg-card-icon-ice); }
+body[data-app="promotores"] :is(.kpi-glow-orange, .kpi-glow-red, #btn-consultas-estoque) { --pg-card-icon: var(--pg-card-icon-sky); }
+body[data-app="promotores"] #mix-view .kpi-glow-orange { --pg-card-icon: var(--pg-card-icon-light); }
+body[data-app="promotores"] #mix-view .kpi-glow-green { --pg-card-icon: var(--pg-card-icon-cyan); }
+
+/* Warm colors still identify critical values, not the card surface. */
+body[data-app="promotores"] .kpi-card:has(#titulos-kpi-critical-debt) { --pg-card-icon: #fdba74; }
+
+body[data-app="promotores"] :is(
+    .kpi-card > .flex > .p-2,
+    #dashboard-shortcuts > button > div:has(> svg),
+    #consultas-view button.glass-panel > div:has(> svg)
+) {
+    color: var(--pg-card-icon) !important;
+    background-color: color-mix(in srgb, var(--pg-card-icon) 12%, transparent) !important;
+    flex-shrink: 0;
+}
+body[data-app="promotores"] :is(
+    .kpi-card > .flex > .p-2,
+    #dashboard-shortcuts > button > div:has(> svg),
+    #consultas-view button.glass-panel > div:has(> svg)
+) > svg { color: var(--pg-card-icon) !important; }
+
+body[data-app="promotores"] .kpi-card > .flex { gap: 6px; }
+body[data-app="promotores"] .kpi-card > .flex > div:first-child { min-width: 0; }
+body[data-app="promotores"] .kpi-card p.text-slate-500 { color: #899db9; }
+body[data-app="promotores"] #consultas-view button.glass-panel:hover h3 { color: #e4eeff; }
+
+body[data-app="promotores"] #goals-view .kpi-glow-base > label { color: var(--pg-card-icon); }
+body[data-app="promotores"] #goals-view .kpi-glow-base button[id^="btn-distribute-"] {
+    background-color: #1d4ed8 !important;
+}
+body[data-app="promotores"] #goals-view .kpi-glow-base button[id^="btn-distribute-"]:hover {
+    background-color: #1e40af !important;
+}
+
+@media (max-width: 400px) {
+    #dashboard-kpi-container > .kpi-card { position: relative; }
+    #dashboard-kpi-container > .kpi-card h3 {
+        font-size: clamp(.88rem, 4.4vw, 1.1rem) !important;
+        overflow-wrap: anywhere;
+        margin-top: .5rem !important;
+    }
+    #dashboard-kpi-container > .kpi-card > .flex > div:first-child > p:first-child { padding-right: 24px; }
+    #dashboard-kpi-container > .kpi-card > .flex > .p-2 { position: absolute; top: 8px; right: 8px; }
+}
+
+body[data-app="promotores"] #wallet-tab-content-losses h4.text-red-400 { color: #f87171 !important; }
+body[data-app="promotores"] #wallet-tab-content-bonus h4.text-blue-400 { color: #93c5fd !important; }
