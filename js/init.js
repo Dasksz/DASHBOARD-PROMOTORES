@@ -281,7 +281,8 @@
                 // Current hierarchy determines scope; a cached hierarchy can omit new promoters.
                 addLoadingLabel('Carregando estrutura...');
                 try {
-                    const { data, error } = await supabaseClient.from('data_hierarchy').select('*');
+                    const { data, error } = await supabaseClient.from('data_hierarchy')
+                        .select('id,cod_coord,nome_coord,cod_cocoord,nome_cocoord,cod_promotor,nome_promotor');
                     if (error) throw error;
                     return data;
                 } finally {
@@ -658,7 +659,7 @@
                                         // Count only on the first page, retaining the final completeness check.
                                         const countOptions = pageIndex === 0 ? { count: 'exact' } : {};
                                         let query = supabaseClient.from(table)
-                                            .select(columns || '*', countOptions)
+                                            .select(table === 'data_hierarchy' ? 'id,cod_coord,nome_coord,cod_cocoord,nome_cocoord,cod_promotor,nome_promotor' : columns || '*', countOptions)
                                             .order(pkCol, { ascending: true })
                                             .limit(pageSize)
                                             .abortSignal(controller.signal);
