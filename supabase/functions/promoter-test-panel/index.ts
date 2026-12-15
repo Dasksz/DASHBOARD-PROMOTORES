@@ -43,7 +43,7 @@ Deno.serve(async req => {
     if (Date.parse(lookup.data.user.banned_until || '') > Date.now()) {
       const activated = await admin.auth.admin.updateUserById(id, {
         ban_duration: 'none',
-        password: crypto.randomUUID() + crypto.randomUUID(),
+        password: 'aA1!' + crypto.randomUUID().replaceAll('-', ''),
       })
       if (activated.error || activated.data.user?.id !== id)
         return response(503, { error: 'Não foi possível ativar a identidade de teste.' })
