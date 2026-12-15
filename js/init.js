@@ -206,7 +206,7 @@
             addLoadingLabel('Verificando dados...');
 
             // --- IndexedDB Cache Logic ---
-            const DB_NAME = 'PrimeDashboardDB_V2';
+            const DB_NAME = window.PrimePromoterTest?.isTestMode() ? 'PrimeDashboardDB_PromoterTest_V2' : 'PrimeDashboardDB_V2';
             const STORE_NAME = 'data_store';
             const DB_VERSION = 1;
 
@@ -1626,9 +1626,13 @@
     }
     document.addEventListener('DOMContentLoaded', () => {
         const { createClient } = supabase;
-        const supabaseClient = window.supabaseClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+        const buildSupabaseClient = (auth) => createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+            ...(auth ? { auth } : {}),
             global: { fetch: window.createDashboardReadFetch(window.fetch.bind(window), () => window.supabaseClient, SUPABASE_URL) }
         });
+        const mainClient = buildSupabaseClient();
+        const supabaseClient = window.supabaseClient = window.PrimePromoterTest?.use(mainClient, buildSupabaseClient) || mainClient;
+        window.PrimePromoterTest?.bind(supabaseClient);
 
         // --- REMEMBER ME LOGIC (Pre-fill) ---
         const emailInput = document.getElementById('email');
@@ -1973,7 +1977,7 @@
                 return;
             }
 
-            if (isCheckingProfile || !session) return;
+            if (isCheckingProfile || !session || window.PrimePromoterTest?.matchesTestSession(session) === false) return;
             isCheckingProfile = true;
 
             // Only Reset UI to Loading State if App is NOT Ready (Initial Load)
