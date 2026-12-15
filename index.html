@@ -3902,12 +3902,14 @@
 
         <!-- Main Status / Action Card -->
         <div class="px-6 py-2">
-            <div id="status-card-visita" class="bg-glass rounded-2xl p-4 border border-slate-700/50 flex items-center justify-between backdrop-blur-sm">
+            <div id="status-card-visita" class="bg-glass rounded-2xl p-4 border border-slate-700/50 flex flex-wrap items-center justify-between gap-3 backdrop-blur-sm">
                 <div>
                     <p class="text-[10px] text-slate-500 uppercase font-bold tracking-wider mb-1">Status da Visita</p>
-                    <p id="status-text-visita" class="text-sm font-bold text-white">Não Iniciada</p>
+                    <p id="status-text-visita" class="text-sm font-bold text-white" role="status">Não Iniciada</p>
+                    <p id="visita-tempo-ativo" class="hidden text-xs text-slate-300 mt-1 tabular-nums"></p>
                 </div>
                 <!-- Action Buttons (Toggled) -->
+                <div class="flex flex-wrap items-center gap-2">
                 <button id="btn-acao-checkin" class="bg-green-600 hover:bg-green-500 text-white font-bold py-2.5 px-5 rounded-xl shadow-lg shadow-green-900/20 transition-all text-sm flex items-center gap-2 transform active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed focus-visible:ring-2 focus-visible:ring-[#FF5E00] focus-visible:outline-none focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
                     Check-in
@@ -3916,7 +3918,10 @@
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
                     Check-out
                 </button>
+                <button type="button" id="btn-acao-pausa" class="hidden rounded-xl border border-blue-500/40 bg-blue-500/10 px-4 py-2.5 text-sm font-bold text-blue-200 hover:bg-blue-500/20 disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-blue-400">Pausar</button>
+                </div>
             </div>
+            <p id="visita-pausa-nota" class="hidden px-1 mt-2 text-xs text-slate-400"></p>
         </div>
 
         <!-- Action Menu List -->
@@ -4836,7 +4841,8 @@
         }
     };
 </script>
-<script src="js/app/feed_view.js?v=20261210-checkout"></script>
+<script src="js/app/visit-timing.js?v=20261215-pausa"></script>
+<script src="js/app/feed_view.js?v=20261215-pausa"></script>
 <script src="js/app/commercial-identity-ui.js?v=20261215-responsive" defer></script>
 </body>
 </html>

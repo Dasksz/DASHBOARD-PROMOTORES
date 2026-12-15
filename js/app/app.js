@@ -23754,7 +23754,10 @@ const supervisorGroups = new Map();
                 let barColor = 'bg-slate-600';
 
                 if (hasVisit) {
-                    if (todaysVisit.checkout_at) {
+                    if (window.PrimeVisitTiming?.phase(todaysVisit) === 'paused') {
+                        statusHtml = '<span class="px-2 py-1 bg-blue-900 text-blue-200 text-[10px] sm:text-xs font-bold rounded-full whitespace-nowrap">Pausado</span>';
+                        barColor = 'bg-blue-500';
+                    } else if (todaysVisit.checkout_at) {
                         statusHtml = `<span class="px-2 py-1 bg-green-900 text-green-300 text-[10px] sm:text-xs font-bold rounded-full whitespace-nowrap">Visitado</span>`;
                         barColor = 'bg-green-500';
                     } else {
@@ -24889,6 +24892,10 @@ const supervisorGroups = new Map();
     let pendingVisitPhotoJobs = 0;
     let checkoutSubmitting = false;
     let visitaAbertaId = null;
+    let activeVisit = null;
+    let pauseSubmitting = false;
+    let visitTimer = null;
+    let pauseClockOffset = 0;
     let clienteEmVisitaId = null; // Storing Client Code (text) to match our usage
     let currentActionClientCode = null; // For the modal context
     let currentActionClientName = null; // For refetching modal
@@ -24905,7 +24912,7 @@ const supervisorGroups = new Map();
 
         let query = window.supabaseClient
             .from('visitas')
-            .select('id, client_code, id_cliente, created_at, checkout_at, respostas')
+            .select('id, client_code, id_cliente, created_at, data_visita, checkout_at, respostas')
             .gte('created_at', isoStart);
             
         // Allow ADM, Co-Coordinator, and Coordinator to see all visits (limited by their base dataset later if needed)
@@ -24928,6 +24935,62 @@ const supervisorGroups = new Map();
         }
     }
 
+    function visitPhase() {
+        return window.PrimeVisitTiming?.phase(activeVisit) || (visitaAbertaId ? 'active' : 'closed');
+    }
+
+    function refreshVisitTimer(visible) {
+        const label = document.getElementById('visita-tempo-ativo');
+        if (!label) return;
+        clearInterval(visitTimer);
+        label.classList.toggle('hidden', !visible);
+        if (!visible || !window.PrimeVisitTiming) return;
+        const tick = () => {
+            const elapsed = window.PrimeVisitTiming.activeMilliseconds(activeVisit, Date.now() + pauseClockOffset);
+            label.textContent = 'Tempo ativo: ' + window.PrimeVisitTiming.formatClock(elapsed);
+        };
+        tick();
+        if (visitPhase() !== 'paused') visitTimer = setInterval(() => {
+            if (document.getElementById('modal-acoes-visita')?.classList.contains('hidden') || !visitaAbertaId) {
+                clearInterval(visitTimer);
+            } else tick();
+        }, 1000);
+    }
+
+    async function setVisitPause(action) {
+        const expected = action === 'pausar' ? 'active' : 'paused';
+        if (!visitaAbertaId || visitPhase() !== expected || pauseSubmitting || checkoutSubmitting) return;
+        const id = visitaAbertaId;
+        const code = currentActionClientCode;
+        const wasOpen = () => normalizeKey(currentActionClientCode) === normalizeKey(code)
+            && !document.getElementById('modal-acoes-visita')?.classList.contains('hidden');
+        const startedAt = Date.now();
+        pauseSubmitting = true;
+        document.getElementById('btn-acao-pausa').disabled = true;
+        document.getElementById('btn-acao-checkout').disabled = true;
+        try {
+            const {data, error} = await window.supabaseClient.rpc('visit_pause_action_v1', {p_visit_id: id, p_acao: action});
+            if (error) throw error;
+            if (String(data?.id) !== String(id) || !data.pausa) throw new Error('Não foi possível confirmar a ação.');
+            const now = Date.parse(data.server_now);
+            if (Number.isFinite(now)) pauseClockOffset = now - (startedAt + Date.now()) / 2;
+            const key = window.PrimeVisitTiming.key;
+            const updated = { ...(activeVisit || {}), data_visita: data.data_visita, created_at: data.created_at,
+                respostas: {...activeVisit?.respostas, [key]: data.pausa} };
+            if (String(visitaAbertaId) === String(id)) activeVisit = updated;
+            const cached = myMonthVisits.get(normalizeKey(code))?.find(v => String(v.id) === String(id));
+            if (cached) cached.respostas = {...cached.respostas, [key]: data.pausa};
+            if (isRoteiroMode) renderRoteiroView();
+            window.showToast('success', action === 'pausar' ? 'Atendimento pausado. O tempo parou de contar.' : 'Atendimento retomado. O tempo voltou a contar.');
+        } catch (error) {
+            window.showToast('error', error.message || 'Não foi possível alterar a pausa. Tente novamente.');
+            try { await verificarEstadoVisita(); } catch (_) { /* keep last confirmed state */ }
+        } finally {
+            pauseSubmitting = false;
+            if (wasOpen()) openActionModal(currentActionClientCode, currentActionClientName);
+        }
+    }
+
     async function verificarEstadoVisita() {
         const { data: { user } } = await window.supabaseClient.auth.getUser();
         if (!user) return;
@@ -24943,19 +25006,25 @@ const supervisorGroups = new Map();
 
         const { data, error } = await window.supabaseClient
             .from('visitas')
-            .select('id, id_cliente, client_code')
+            .select('id, id_cliente, client_code, created_at, data_visita, checkout_at, respostas')
             .eq('id_promotor', user.id)
             .is('checkout_at', null)
             .order('created_at', { ascending: false })
             .limit(1)
             .maybeSingle();
 
+        if (error) return;
         if (data) {
+            activeVisit = data;
             visitaAbertaId = data.id;
             // Prefer client_code if available, else id_cliente (which we decided to be text/flexible)
             clienteEmVisitaId = data.client_code || data.id_cliente;
             console.log(`[Visitas] Visita aberta encontrada: ID ${visitaAbertaId}, Cliente ${clienteEmVisitaId}`);
         } else {
+            activeVisit = null;
+            visitaAbertaId = null;
+            clienteEmVisitaId = null;
+            pauseClockOffset = 0;
             console.log("[Visitas] Nenhuma visita aberta.");
         }
         // Re-render roteiro if active to update UI state
@@ -24989,20 +25058,39 @@ const supervisorGroups = new Map();
         const btnCheckOut = document.getElementById('btn-acao-checkout');
         const btnDetalhes = document.getElementById('btn-acao-detalhes');
         const btnGeo = document.getElementById('btn-acao-geo');
+        const btnPause = document.getElementById('btn-acao-pausa');
+        const pauseNote = document.getElementById('visita-pausa-nota');
+        const timingReady = !!(btnPause && window.PrimeVisitTiming);
+        btnPause?.classList.add('hidden');
+        pauseNote?.classList.add('hidden');
+        btnCheckOut.disabled = pauseSubmitting;
 
         // Logic
         // Normalize for comparison
         const normCurrent = normalizeKey(currentActionClientCode);
         const normOpen = clienteEmVisitaId ? normalizeKey(clienteEmVisitaId) : null;
 
+        const isCurrentVisit = !!visitaAbertaId && normOpen === normCurrent;
+        const phase = visitPhase();
         if (visitaAbertaId) {
-            if (normOpen === normCurrent) {
+            if (isCurrentVisit) {
                 // This is the active visit
                 btnCheckIn.classList.add('hidden');
-                btnCheckOut.classList.remove('hidden');
+                btnCheckOut.classList.toggle('hidden', phase === 'paused');
+                if (timingReady) {
+                    btnPause.classList.toggle('hidden', phase !== 'active' && phase !== 'paused');
+                    btnPause.disabled = pauseSubmitting;
+                    btnPause.textContent = phase === 'paused' ? 'Retomar' : 'Pausar';
+                    if (pauseNote) {
+                        pauseNote.textContent = phase === 'paused' ? 'O tempo não conta durante a pausa. Retome para poder fazer checkout.'
+                            : phase === 'resumed' ? 'Pausa utilizada. A próxima ação é o checkout.'
+                            : 'Você pode pausar uma vez neste atendimento.';
+                        pauseNote.classList.remove('hidden');
+                    }
+                }
 
-                statusText.textContent = 'Em Andamento';
-                statusText.className = 'text-sm font-bold text-green-400 animate-pulse';
+                statusText.textContent = phase === 'paused' ? 'Pausado' : phase === 'resumed' ? 'Retomado' : 'Em Andamento';
+                statusText.className = phase === 'paused' ? 'text-sm font-bold text-blue-300' : 'text-sm font-bold text-green-400';
                 statusCard.classList.add('border-green-500/30', 'bg-green-500/5');
                 statusCard.classList.remove('border-slate-700/50', 'bg-glass');
             } else {
@@ -25044,6 +25132,7 @@ const supervisorGroups = new Map();
 
         bind(btnCheckIn, () => fazerCheckIn(currentActionClientCode));
         bind(btnCheckOut, () => abrirPesquisa());
+        if (timingReady) bind(btnPause, () => setVisitPause(phase === 'paused' ? 'retomar' : 'pausar'));
         bind(btnGeo, () => openGeoUpdateModal());
         bind(btnDetalhes, () => {
             // Keep Action Modal open in background to prevent blinking/state loss
@@ -25051,6 +25140,7 @@ const supervisorGroups = new Map();
         });
 
         modal.classList.remove('hidden');
+        refreshVisitTimer(timingReady && isCurrentVisit);
     }
 
     async function fazerCheckIn(clientCode) {
@@ -25124,6 +25214,8 @@ const supervisorGroups = new Map();
                 return;
             }
 
+            activeVisit = response.data;
+            pauseClockOffset = 0;
             visitaAbertaId = response.data.id;
             clienteEmVisitaId = clientCode;
 
@@ -25303,7 +25395,7 @@ const supervisorGroups = new Map();
     }
 
     async function abrirPesquisa() {
-        if (!visitaAbertaId || checkoutSubmitting) return;
+        if (!visitaAbertaId || checkoutSubmitting || pauseSubmitting || visitPhase() === 'paused') return;
         const sequence = ++surveyLoadSequence;
         const visitId = visitaAbertaId;
         const modal = document.getElementById('modal-relatorio');
@@ -25325,6 +25417,13 @@ const supervisorGroups = new Map();
                 .select('respostas').eq('id', visitId).is('checkout_at', null).single();
             if (error) throw error;
             if (sequence !== surveyLoadSequence || visitaAbertaId !== visitId) return;
+            if (data?.respostas?.pausa_atendimento_v1?.pausado_em && !data.respostas.pausa_atendimento_v1.retomado_em) {
+                if (activeVisit) activeVisit.respostas = data.respostas;
+                modal.classList.add('hidden');
+                openActionModal(currentActionClientCode, currentActionClientName);
+                window.showToast('warning', 'Retome o atendimento antes de fazer o checkout.');
+                return;
+            }
             // Never prefill one visit's evaluation using answers from a different visit.
             window.PrimeCheckoutSurvey.fill(form, data?.respostas?.questionario_checkout);
             const fotos = data?.respostas?.fotos;
@@ -26520,7 +26619,7 @@ const supervisorGroups = new Map();
                 return;
             }
             const btn = e.target.querySelector('button[type="submit"]');
-            if (btn.disabled || checkoutSubmitting) return;
+            if (btn.disabled || checkoutSubmitting || pauseSubmitting || visitPhase() === 'paused') return;
             const questionario = window.PrimeCheckoutSurvey.read(e.target);
             if (!window.PrimeCheckoutSurvey.valid(questionario)) {
                 window.showToast('warning', 'Responda às perguntas 1 a 10 para finalizar o checkout.');
@@ -26618,8 +26717,10 @@ const supervisorGroups = new Map();
                 const normalizedCode = normalizeKey(clienteEmVisitaId);
                 const visit = myMonthVisits.get(normalizedCode)?.find(v => String(v.id) === visitId);
                 if (visit) Object.assign(visit, update);
+                activeVisit = null;
                 visitaAbertaId = null;
                 clienteEmVisitaId = null;
+                refreshVisitTimer(false);
                 document.getElementById('modal-relatorio').classList.add('hidden');
                 document.getElementById('modal-acoes-visita').classList.add('hidden');
                 if (isRoteiroMode) renderRoteiroView();

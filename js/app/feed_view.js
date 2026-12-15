@@ -391,7 +391,7 @@ const FeedVisitas = (() => {
             }
             const start = Date.parse(visit.data_visita), end = Date.parse(visit.checkout_at);
             if (Number.isFinite(start) && Number.isFinite(end) && end >= start) {
-                totalMs += end - start;
+                totalMs += window.PrimeVisitTiming?.activeMilliseconds(visit) ?? (end - start);
                 completed++;
             }
         }
@@ -1406,6 +1406,7 @@ const FeedVisitas = (() => {
                         <div class="w-full mt-1">
                             <div class="text-[11px] text-slate-400 font-medium">Check-in: ${formattedDate}</div>
                             <div class="text-[11px] text-slate-400 font-medium">Checkout: ${visit.checkout_at && Number.isFinite(Date.parse(visit.checkout_at)) ? new Date(visit.checkout_at).toLocaleString('pt-BR', {timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'}) : 'Não registrado'}</div>
+                            ${visit.checkout_at && visit.respostas?.[window.PrimeVisitTiming?.key] ? `<div class="text-[11px] text-slate-400 font-medium">Tempo ativo: ${window.PrimeVisitTiming?.formatClock(window.PrimeVisitTiming.activeMilliseconds(visit)) || '—'}</div>` : ''}
                         </div>
 
                         ${observacoesTexto && (isManager || isSeller || String(visit.profiles?.role).toUpperCase() === String(window.userRole || '').toUpperCase()) ? `<div class="text-sm text-slate-300 leading-relaxed mt-2"><span class="font-medium text-white">Obs:</span> ${window.escapeHtml(observacoesTexto)}</div>` : ''}

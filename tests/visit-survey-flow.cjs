@@ -139,6 +139,7 @@ function section(start, end) {
     }, {
       code:[
         section('    const VISIT_SURVEY_FIELDS','    async function fetchMyVisits()'),
+        section('    function visitPhase()', '    async function setVisitPause('),
         section('    async function fazerCheckIn(clientCode)','    async function openGeoUpdateModal'),
         section('    async function obterLocalizacaoCheckout()', '    // --- Navigation Helpers ---'),
         source.slice(source.indexOf('    async function compressImage(file)'), source.indexOf("        const inputGallery = document.getElementById('visita-foto-input');")) + '\n    }',
