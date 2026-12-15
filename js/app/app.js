@@ -16722,6 +16722,8 @@ const supervisorGroups = new Map();
                     productHashKeys.forEach(key => committedMetadataKeys.add(key));
                 }
                 await conditionalUpload('data_hierarchy', data.hierarchy, 'hash_hierarchy', false);
+                const { error: restoreHierarchyError } = await window.supabaseClient.rpc('commercial_restore_promoter_bindings');
+                if (restoreHierarchyError) throw restoreHierarchyError;
 
                 // --- DIMENSION TABLES UPLOAD ---
                 await conditionalUpload('dim_vendedores', data.dim_vendedores, 'hash_dim_vendedores', false, 'codigo');
