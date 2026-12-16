@@ -16290,6 +16290,7 @@ const supervisorGroups = new Map();
                         break;
                     case 'racks':
                         showViewElement(document.getElementById('racks-view'));
+                        window.PrimeRacksFilters?.init(embeddedData.hierarchy, userHierarchyContext, window.userRole);
                         break;
                     case 'feed':
                         showViewElement(document.getElementById('feed-view'));

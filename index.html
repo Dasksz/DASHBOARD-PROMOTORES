@@ -854,6 +854,42 @@
             <header class="mb-8 border-b border-slate-800 pb-4">
                 <h1 id="racks-title" class="text-3xl font-bold text-white">Racks</h1>
             </header>
+            <form id="racks-filters" aria-labelledby="racks-filters-title" class="glass-panel rounded-2xl border border-slate-700/60 p-4 sm:p-5" style="color-scheme: dark">
+                <div class="flex items-center justify-between gap-3 mb-4">
+                    <h2 id="racks-filters-title" class="text-base font-bold text-white">Filtros</h2>
+                    <button type="reset" class="rounded-md px-2 py-1 text-sm text-sky-300 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">Limpar filtros</button>
+                </div>
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                    <label for="racks-inicio" class="min-w-0 ">
+                        <span class="block mb-2 text-xs font-bold text-slate-400 uppercase tracking-wide">Data inicial</span>
+                        <input id="racks-inicio" name="inicio" type="date" class="w-full min-w-0 rounded-lg border border-slate-700 glass-input p-2.5 text-sm text-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400" >
+                    </label>
+                    <label for="racks-fim" class="min-w-0 ">
+                        <span class="block mb-2 text-xs font-bold text-slate-400 uppercase tracking-wide">Data final</span>
+                        <input id="racks-fim" name="fim" type="date" class="w-full min-w-0 rounded-lg border border-slate-700 glass-input p-2.5 text-sm text-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400" >
+                    </label>
+                    <label for="racks-filial" class="min-w-0 ">
+                        <span class="block mb-2 text-xs font-bold text-slate-400 uppercase tracking-wide">Filial</span>
+                        <select id="racks-filial" name="filial" class="w-full min-w-0 rounded-lg border border-slate-700 glass-input p-2.5 text-sm text-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"><option value="">Todas</option><option value="05">Filial 05</option><option value="08">Filial 08</option></select>
+                    </label>
+                    <label for="racks-modelo" class="min-w-0 ">
+                        <span class="block mb-2 text-xs font-bold text-slate-400 uppercase tracking-wide">Modelo de rack</span>
+                        <select id="racks-modelo" name="modelo" class="w-full min-w-0 rounded-lg border border-slate-700 glass-input p-2.5 text-sm text-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"><option value="">Todos</option><option value="4C Aramado">4C Aramado</option><option value="5C">5C</option><option value="6C">6C</option><option value="7C - G">7C - G</option><option value="7C - M">7C - M</option><option value="7C - P">7C - P</option><option value="8C">8C</option><option value="Checkout Torre Dupla">Checkout Torre Dupla</option><option value="Checkout Ultra">Checkout Ultra</option><option value="Ciranda Torcida">Ciranda Torcida</option><option value="Ilha Quadrada">Ilha Quadrada</option><option value="Lego 4C">Lego 4C</option><option value="Lego 4C Smart">Lego 4C Smart</option><option value="Mini Lego">Mini Lego</option><option value="Modular Torcida">Modular Torcida</option><option value="Rack de Amendoim">Rack de Amendoim</option><option value="Outro">Outro</option></select>
+                    </label>
+                    <label for="racks-cocoord" class="min-w-0 " hidden>
+                        <span class="block mb-2 text-xs font-bold text-slate-400 uppercase tracking-wide">Co-coordenador</span>
+                        <select id="racks-cocoord" name="cocoord" class="w-full min-w-0 rounded-lg border border-slate-700 glass-input p-2.5 text-sm text-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"><option value="">Todos</option></select>
+                    </label>
+                    <label for="racks-promotor" class="min-w-0 " hidden>
+                        <span class="block mb-2 text-xs font-bold text-slate-400 uppercase tracking-wide">Promotor</span>
+                        <select id="racks-promotor" name="promotor" class="w-full min-w-0 rounded-lg border border-slate-700 glass-input p-2.5 text-sm text-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"><option value="">Todos</option></select>
+                    </label>
+                    <label for="racks-cliente" class="min-w-0 sm:col-span-2">
+                        <span class="block mb-2 text-xs font-bold text-slate-400 uppercase tracking-wide">Cliente</span>
+                        <input id="racks-cliente" name="cliente" type="search" class="w-full min-w-0 rounded-lg border border-slate-700 glass-input p-2.5 text-sm text-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400" placeholder="Código ou nome" maxlength="120">
+                    </label>
+                </div>
+            </form>
         </div>
     </section>
 
@@ -4734,6 +4770,7 @@
 <script src="js/app/catalog-visibility.js?v=20261028" defer></script>
 <script src="js/app/checkout-survey.js?v=20261216-racks" defer></script>
 <script src="js/app/promoter-test-panel.js?v=20261215-full" defer></script>
+<script src="js/app/racks-filters.js?v=20261216" defer></script>
 <script src="js/init.js?v=20261215-test-panel" defer></script>
 
 <script>
