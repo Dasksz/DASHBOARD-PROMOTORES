@@ -135,6 +135,53 @@
             background: transparent;
         }
     </style>
+    <style id="racks-kpis-style">
+      #racks-kpis { display:grid; grid-template-columns:1fr; gap:1rem; margin-top:1rem; }
+      @media(min-width:740px){ #racks-kpis { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+      #racks-kpis .racks-kpi {
+        --rack-accent:#8ad8ff;
+        --rack-glow:56,133,228;
+        position:relative; isolation:isolate; overflow:hidden; min-width:0;
+        min-height:10.15rem; padding:1.1rem 1.2rem 1.15rem;
+        border:1px solid rgba(var(--rack-glow),.27); border-radius:1rem;
+        background:radial-gradient(ellipse at 96% -16%,rgba(var(--rack-glow),.19),transparent 67%),
+                   linear-gradient(151deg,#132239,#0b1427 70%);
+        box-shadow:0 8px 24px rgba(3,11,24,.25),0 0 20px rgba(var(--rack-glow),.075);
+        display:flex; flex-direction:column; gap:.85rem;
+      }
+      #racks-kpis .racks-kpi::before {
+        content:""; position:absolute; top:0; left:1.2rem; width:3rem; height:2px;
+        border-radius:0 0 99px 99px; background:var(--rack-accent); opacity:.86;
+      }
+      #racks-kpis .racks-kpi--total { --rack-accent:#7ce6fa; --rack-glow:37,175,229; }
+      #racks-kpis .racks-kpi--promoter { --rack-accent:#a9c5ff; --rack-glow:92,129,237; }
+      #racks-kpis .racks-kpi__head { display:flex; align-items:center; gap:.75rem; min-width:0; }
+      #racks-kpis .racks-kpi__head h2 { margin:0; color:#d0e0f2; font-size:.88rem; line-height:1.25; font-weight:650; }
+      #racks-kpis .racks-kpi__icon {
+        width:2.25rem; height:2.25rem; flex:0 0 2.25rem; display:grid; place-items:center;
+        border-radius:.65rem; border:1px solid rgba(var(--rack-glow),.24);
+        color:var(--rack-accent); background:rgba(var(--rack-glow),.11);
+      }
+      #racks-kpis .racks-kpi__body { display:flex; flex-direction:column; align-items:flex-start; gap:.35rem; min-width:0; }
+      #racks-kpis .racks-kpi__value {
+        max-width:100%; margin:0; color:#f1f7ff; font-size:clamp(1.12rem,1.75vw,1.6rem);
+        font-weight:750; letter-spacing:-.025em; line-height:1.2; overflow-wrap:anywhere;
+      }
+      #racks-kpis .racks-kpi--total .racks-kpi__value {
+        color:var(--rack-accent); font-size:2.65rem; font-weight:800; line-height:.95; font-variant-numeric:tabular-nums;
+      }
+      #racks-kpis .racks-kpi__detail { margin:0; min-width:0; font-size:.78rem; line-height:1.25; color:#aebfd4; }
+      #racks-kpis .racks-kpi:not(.racks-kpi--total) .racks-kpi__detail:not(:empty) {
+        color:var(--rack-accent); font-weight:700; font-variant-numeric:tabular-nums;
+        background:rgba(var(--rack-glow),.12); border:1px solid rgba(var(--rack-glow),.2);
+        border-radius:99px; padding:.18rem .55rem;
+      }
+      @media(max-width:739px){
+        #racks-kpis { gap:.7rem; }
+        #racks-kpis .racks-kpi { min-height:0; gap:.55rem; padding:.85rem 1rem; }
+        #racks-kpis .racks-kpi--total .racks-kpi__value { font-size:2.2rem; }
+      }
+    </style>
 </head>
 <body data-app="promotores" class="text-slate-300 antialiased overflow-x-hidden">
 <button id="promoter-test-mode-badge" type="button" class="hidden fixed z-[90] bottom-3 left-3 max-w-[85vw] rounded-lg border border-blue-400/40 bg-slate-950 px-3 py-2 text-xs font-semibold text-blue-200 shadow-lg" aria-label="Perfil de teste ativo. Voltar ao perfil principal.">Perfil de teste · voltar ao principal</button>
@@ -894,21 +941,36 @@
                     </div>
                 </div>
             </form>
-            <section id="racks-kpis" aria-label="Indicadores de racks" class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
-                <article class="glass-panel min-w-0 rounded-2xl border border-slate-700/60 p-4 sm:p-5">
-                    <h2 class="text-xs font-semibold uppercase tracking-wide text-slate-400">Racks em uso</h2>
-                    <p id="racks-kpi-total-value" class="mt-2 break-words font-bold text-white text-3xl tabular-nums">—</p>
-                    <p id="racks-kpi-total-detail" class="mt-1 min-h-5 text-sm text-slate-400">Nos PDVs auditados</p>
+            <section id="racks-kpis" aria-label="Indicadores de racks">
+                <article class="racks-kpi racks-kpi--total">
+                    <div class="racks-kpi__head">
+                        <span class="racks-kpi__icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3v18M19 3v18M5 7h14M5 13h14M5 19h14M8 7V4h3v3m3 6v-3h3v3M8 19v-3h3v3"/></svg></span>
+                        <h2>Racks em uso</h2>
+                    </div>
+                    <div class="racks-kpi__body">
+                        <p id="racks-kpi-total-value" class="racks-kpi__value">—</p>
+                        <p id="racks-kpi-total-detail" class="racks-kpi__detail">Nos PDVs auditados</p>
+                    </div>
                 </article>
-                <article class="glass-panel min-w-0 rounded-2xl border border-slate-700/60 p-4 sm:p-5">
-                    <h2 class="text-xs font-semibold uppercase tracking-wide text-slate-400">Cidade com mais racks</h2>
-                    <p id="racks-kpi-city-value" class="mt-2 break-words font-bold text-white text-xl">—</p>
-                    <p id="racks-kpi-city-detail" class="mt-1 min-h-5 text-sm font-medium tabular-nums text-sky-300"></p>
+                <article class="racks-kpi racks-kpi--city">
+                    <div class="racks-kpi__head">
+                        <span class="racks-kpi__icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 5-8 10-8 10S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg></span>
+                        <h2>Cidade com mais racks</h2>
+                    </div>
+                    <div class="racks-kpi__body">
+                        <p id="racks-kpi-city-value" class="racks-kpi__value">—</p>
+                        <p id="racks-kpi-city-detail" class="racks-kpi__detail"></p>
+                    </div>
                 </article>
-                <article class="glass-panel min-w-0 rounded-2xl border border-slate-700/60 p-4 sm:p-5">
-                    <h2 class="text-xs font-semibold uppercase tracking-wide text-slate-400">Promotor com mais racks</h2>
-                    <p id="racks-kpi-promoter-value" class="mt-2 break-words font-bold text-white text-xl">—</p>
-                    <p id="racks-kpi-promoter-detail" class="mt-1 min-h-5 text-sm font-medium tabular-nums text-sky-300"></p>
+                <article class="racks-kpi racks-kpi--promoter">
+                    <div class="racks-kpi__head">
+                        <span class="racks-kpi__icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="3.3"/><path d="M5 21v-2a7 7 0 0 1 14 0v2M8.5 20h7"/></svg></span>
+                        <h2>Promotor com mais racks</h2>
+                    </div>
+                    <div class="racks-kpi__body">
+                        <p id="racks-kpi-promoter-value" class="racks-kpi__value">—</p>
+                        <p id="racks-kpi-promoter-detail" class="racks-kpi__detail"></p>
+                    </div>
                 </article>
             </section>
         </div>
