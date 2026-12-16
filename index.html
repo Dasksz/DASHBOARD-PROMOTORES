@@ -876,21 +876,23 @@
                         <span class="block mb-2 text-xs font-bold text-slate-400 uppercase tracking-wide">Promotor</span>
                         <select id="racks-promotor" name="promotor" class="w-full min-w-0 rounded-lg border border-slate-700 glass-input p-2.5 text-sm text-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"><option value="">Todos</option></select>
                     </label>
-                    <label for="racks-cliente" class="min-w-0 sm:col-span-2">
+                </div>
+                <div class="mt-4 grid grid-cols-1 items-end gap-4 sm:grid-cols-2">
+                    <label for="racks-cliente" class="min-w-0">
                         <span class="block mb-2 text-xs font-bold text-slate-400 uppercase tracking-wide">Cliente</span>
                         <input id="racks-cliente" name="cliente" type="search" class="w-full min-w-0 rounded-lg border border-slate-700 glass-input p-2.5 text-sm text-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400" placeholder="Código ou nome" maxlength="120">
                     </label>
+                    <div class="min-w-0 rounded-lg border border-slate-700/60 bg-slate-800/35 px-3 py-2.5">
+                        <div class="mb-2 flex items-center justify-between gap-3">
+                            <h2 id="racks-audit-progress-title" class="text-sm font-semibold text-white">PDVs auditados</h2>
+                            <span id="racks-audit-progress-percent" class="text-sm font-bold tabular-nums text-sky-300" aria-hidden="true">0%</span>
+                        </div>
+                        <div id="racks-audit-progress" class="h-2 w-full overflow-hidden rounded-full bg-slate-700" role="progressbar" aria-labelledby="racks-audit-progress-title" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                            <div id="racks-audit-progress-fill" class="h-full rounded-full bg-sky-400" style="width: 0%"></div>
+                        </div>
+                    </div>
                 </div>
             </form>
-            <div class="glass-panel mt-4 max-w-sm rounded-xl border border-slate-700/60 px-4 py-3">
-                <div class="mb-2 flex items-center justify-between gap-3">
-                    <h2 id="racks-audit-progress-title" class="text-sm font-semibold text-white">PDVs auditados</h2>
-                    <span id="racks-audit-progress-percent" class="text-sm font-bold tabular-nums text-sky-300" aria-hidden="true">0%</span>
-                </div>
-                <div id="racks-audit-progress" class="h-2 w-full overflow-hidden rounded-full bg-slate-700" role="progressbar" aria-labelledby="racks-audit-progress-title" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-                    <div id="racks-audit-progress-fill" class="h-full rounded-full bg-sky-400" style="width: 0%"></div>
-                </div>
-            </div>
         </div>
     </section>
 
