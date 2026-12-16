@@ -45,8 +45,9 @@
         const none = section.querySelector('[data-no-racks]').checked;
         const fields = section.querySelector('[data-rack-fields]');
         fields.hidden = none;
-        section.querySelector('[data-add-rack]').disabled =
-            section.querySelectorAll('[data-rack-row]').length >= maxRackTypes;
+        const rows = [...section.querySelectorAll('[data-rack-row]')];
+        section.querySelector('[data-add-rack]').disabled = none || rows.length >= maxRackTypes;
+        for (const row of rows) row.querySelector('[data-remove-rack]').hidden = rows.length === 1;
         for (const input of fields.querySelectorAll('input,select')) input.disabled = none || (input.matches('[data-rack-type]') && input.closest('label').hidden);
     }
     function addRackRow(section, rack, focus = false) {
@@ -57,7 +58,7 @@
         row.innerHTML = '<label style="flex:1 1 10rem;min-width:0"><span class="checkout-help">Modelo</span><select class="checkout-field" data-rack-model style="width:100%"><option value="">Selecione o modelo</option>' +
             rackModels.map(model => '<option>' + model + '</option>').join('') + '<option value="__outro__">Outro</option></select></label>' +
             '<label style="flex:0 0 6rem"><span class="checkout-help">Quantidade</span><input type="number" inputmode="numeric" class="checkout-field" data-rack-qty min="1" max="999" step="1" placeholder="Ex.: 2" style="width:100%"></label>' +
-            '<button type="button" class="checkout-field" aria-label="Remover este tipo de rack">Remover</button>' +
+            '<button type="button" class="checkout-field" data-remove-rack aria-label="Remover este tipo de rack">Remover</button>' +
             '<label data-rack-other-label style="flex:1 0 100%" hidden><span class="checkout-help">Nome do outro modelo</span><input type="text" class="checkout-field" data-rack-type maxlength="60" style="width:100%"></label>';
         const model = row.querySelector('[data-rack-model]');
         const tipo = row.querySelector('[data-rack-type]');
@@ -93,11 +94,12 @@
                 (typeof q.descricao === 'string' && q.descricao.length <= maxDescription));
     }
     const rackResetBound = new WeakSet();
-    function clearRacks(section) {
+    function clearRacks(section, seed = true) {
         if (!section) return;
         section.querySelector('[data-rack-rows]').replaceChildren();
         section.querySelector('[data-no-racks]').checked = false;
-        refreshRackControls(section);
+        if (seed) addRackRow(section, null);
+        else refreshRackControls(section);
     }
     const photoToastTimers = new WeakMap();
     function hidePhotoWarning(shell) {
@@ -151,17 +153,18 @@
                 <h4 class="checkout-section-label">03 / Racks no cliente</h4>
                 <div class="checkout-question">
                     <p class="checkout-label">${labelText(12, 'Racks no cliente (obrigatório)')}</p>
-                    <p class="checkout-help">Informe o modelo e a quantidade de cada rack ou marque a opção abaixo se não houver racks.</p>
+                    <p class="checkout-help">Selecione o primeiro modelo e preencha a quantidade. Para outros modelos, toque em “Adicionar outro modelo”.</p>
                     <label class="checkout-choice"><input type="checkbox" data-no-racks><span>Não há racks na loja</span></label>
                     <div data-rack-fields>
                         <div data-rack-rows></div>
-                        <button type="button" class="checkout-field" data-add-rack style="width:auto;margin-top:.75rem">+ Adicionar tipo de rack</button>
+                        <button type="button" class="checkout-field" data-add-rack style="width:auto;margin-top:.75rem">+ Adicionar outro modelo</button>
                     </div>
                 </div>
             </section>`;
         const rackSection = container.querySelector('[data-rack-section]');
         rackSection.querySelector('[data-add-rack]').onclick = () => addRackRow(rackSection, null, true);
         rackSection.querySelector('[data-no-racks]').onchange = () => refreshRackControls(rackSection);
+        clearRacks(rackSection);
         const form = container.closest('form');
         if (form && !rackResetBound.has(container)) {
             rackResetBound.add(container);
@@ -200,14 +203,19 @@
     }
     function fill(form, q) {
         const rackSection = form.querySelector('[data-rack-section]');
-        clearRacks(rackSection);
-        if (!valid(q)) return;
+        clearRacks(rackSection, false);
+        if (!valid(q)) {
+            if (rackSection) addRackRow(rackSection, null);
+            return;
+        }
         for (const [key] of questions) form.elements.namedItem('nota_' + key).value = String(q.notas[key]);
         for (const box of form.querySelectorAll('[name="oportunidades_checkout"]')) box.checked = q.oportunidades.includes(box.value);
         form.elements.namedItem('descricao_checkout').value = q.descricao || '';
         if (rackSection) {
             rackSection.querySelector('[data-no-racks]').checked = q.racks?.length === 0;
-            for (const rack of q.racks || []) addRackRow(rackSection, rack);
+            if (q.racks?.length) {
+                for (const rack of q.racks) addRackRow(rackSection, rack);
+            } else addRackRow(rackSection, null);
             refreshRackControls(rackSection);
         }
     }

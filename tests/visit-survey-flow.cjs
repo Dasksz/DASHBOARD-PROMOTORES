@@ -62,7 +62,7 @@ function section(start, end) {
         initCustomFileInput();
         const form=document.getElementById('form-visita');
         const modal=document.getElementById('modal-relatorio');
-        const scores=[...form.querySelectorAll('select')];
+        const scores=[...form.querySelectorAll('select[name^="nota_"]')];
         const desc=form.elements.namedItem('descricao_checkout');
         const box=key=>form.querySelector('[name="oportunidades_checkout"][value="'+key+'"]');
         const tick=()=>new Promise(r=>setTimeout(r,30));
@@ -71,6 +71,7 @@ function section(start, end) {
         await abrirPesquisa();
         check(!modal.classList.contains('hidden') && document.getElementById('visita-atual-id').value==='42','checkout opens the current visit form');
         check(scores.every(s=>!s.value),'legacy responses are not carried over');
+        check(form.querySelectorAll('[data-rack-row]').length===1 && form.querySelector('[data-rack-qty]') && !form.querySelector('[data-rack-fields]').hidden,'first model and quantity appear immediately');
         box('ruptura').click();
         form.requestSubmit(); await tick();
         check(!updates && !gpsCalls,'required scores block checkout before GPS');
@@ -90,13 +91,14 @@ function section(start, end) {
         check(!window.PrimeCheckoutSurvey.valid(invalid),'conflicting options rejected by validation');
         noRacks.click();
         form.requestSubmit(); await tick();
-        check(!updates && !gpsCalls && lastToast.includes('Não há racks'),'missing racks block submission before GPS');
-        form.querySelector('[data-add-rack]').click();
-        form.requestSubmit(); await tick();
-        check(!updates && !gpsCalls,'blank rack row cannot close checkout');
+        check(!updates && !gpsCalls && !window.PrimeCheckoutSurvey.hasRackAnswer(window.PrimeCheckoutSurvey.read(form)),'blank rack row blocks submission before GPS');
         form.querySelector('[data-rack-model]').value='5C';
         form.querySelector('[data-rack-qty]').value='2';
         check(window.PrimeCheckoutSurvey.hasRackAnswer(window.PrimeCheckoutSurvey.read(form)),'valid model and quantity satisfy rack gate');
+        form.querySelector('[data-add-rack]').click();
+        check(form.querySelectorAll('[data-rack-row]').length===2 && !window.PrimeCheckoutSurvey.hasRackAnswer(window.PrimeCheckoutSurvey.read(form)),'blank additional model cannot be silently skipped');
+        form.querySelectorAll('[data-remove-rack]')[1].click();
+        check(form.querySelectorAll('[data-rack-row]').length===1 && window.PrimeCheckoutSurvey.hasRackAnswer(window.PrimeCheckoutSurvey.read(form)),'removing additional model keeps first answer valid');
         const canvas=document.createElement('canvas');canvas.width=100;canvas.height=200;
         const blob=await new Promise(r=>canvas.toBlob(r,'image/png'));
         const photo=await compressImage(new File([blob],'camera.png',{type:'image/png'}));
