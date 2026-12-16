@@ -123,6 +123,54 @@
             return item;
         }));
     }
+    const rankKinds = ['promoter','city'];
+    const rankAscending = {promoter:false,city:false};
+    const rankKeys = {};
+    let rankData = null;
+    let rankLoading = true;
+    function renderRanking(kind) {
+        const id = 'racks-ranking-' + kind;
+        const button = document.getElementById(id+'-sort');
+        const list = document.getElementById(id+'-list');
+        const status = document.getElementById(id+'-status');
+        if (!button || !list || !status) return;
+        const input = rankData?.[kind];
+        const rows = Array.isArray(input) ? input.filter(item => typeof item?.name === 'string' && item.name.trim() &&
+            Number.isSafeInteger(item.quantity) && item.quantity >= 0) : [];
+        const ascending = rankAscending[kind];
+        rows.sort((a,b) => (ascending ? a.quantity-b.quantity : b.quantity-a.quantity) ||
+            a.name.localeCompare(b.name,'pt-BR'));
+        button.disabled = !rows.length;
+        button.setAttribute('aria-pressed', String(ascending));
+        button.lastElementChild.textContent = ascending ? 'Menor → maior' : 'Maior → menor';
+        const message = rankLoading ? 'Carregando ranking…' : !Array.isArray(input) ? 'Ranking indisponível.' :
+            !rows.length ? 'Nenhum PDV auditado neste recorte.' : '';
+        if (status.textContent !== message) status.textContent = message;
+        status.hidden = !message;
+        list.hidden = !rows.length;
+        const cacheKey = JSON.stringify(rows);
+        if (rankKeys[kind] === cacheKey) return;
+        rankKeys[kind] = cacheKey;
+        list.replaceChildren(...rows.map((item, i) => {
+            const row = document.createElement('li');
+            row.className = 'rack-ranking__row';
+            for (const [kind, value] of [['pos',String(i+1).padStart(2,'0')],['name',item.name],['qty',fmt.format(item.quantity)]]) {
+                const span = document.createElement('span');
+                span.className = 'rack-ranking__' + kind;
+                span.textContent = value;
+                if (kind === 'pos') span.setAttribute('aria-hidden','true');
+                if (kind === 'qty') span.setAttribute('aria-label', value + (item.quantity === 1 ? ' rack' : ' racks'));
+                row.append(span);
+            }
+            return row;
+        }));
+        list.scrollTop = 0;
+    }
+    function displayRankings(data, loading=false) {
+        rankData = data;
+        rankLoading = loading;
+        rankKinds.forEach(renderRanking);
+    }
     function display(result, filters) {
         const bar = document.getElementById('racks-audit-progress');
         const percent = document.getElementById('racks-audit-progress-percent');
@@ -133,6 +181,7 @@
             !Number.isSafeInteger(result.total) || result.audited < 0 || result.audited > result.total) {
             displayKpis(null);
             displayChart(null,filters);
+            displayRankings(null);
             percent.textContent = '—';
             detail.textContent = result?.authorized === false ? 'Sem acesso a uma carteira de promotores.' : 'Não foi possível atualizar a auditoria.';
             bar.removeAttribute('aria-valuenow');
@@ -142,6 +191,7 @@
         }
         displayKpis(result.rack_summary,filters);
         displayChart(result.rack_summary,filters);
+        displayRankings(result.rack_summary?.rankings);
         const ratio = result.total ? result.audited / result.total : 0;
         const label = formatPct.format(ratio);
         percent.textContent = label;
@@ -163,6 +213,7 @@
             ++request.seq;
             displayKpis(null);
             displayChart(null,{},true);
+            displayRankings(null,true);
             document.getElementById('racks-audit-progress-percent').textContent = '…';
             document.getElementById('racks-audit-progress-detail').textContent = 'Atualizando…';
         }
@@ -200,6 +251,10 @@
         const previous = state.get(el);
         const request = previous?.request || {seq:0, timer:null};
         if (!previous) {
+            for (const kind of rankKinds) document.getElementById('racks-ranking-'+kind+'-sort')?.addEventListener('click', () => {
+                rankAscending[kind] = !rankAscending[kind];
+                renderRanking(kind);
+            });
             el.addEventListener('racks:filterschange', () => refresh(el,true));
             el.elements.cliente.addEventListener('input', () => refresh(el,true));
             root.setInterval(() => refresh(el), 30000);

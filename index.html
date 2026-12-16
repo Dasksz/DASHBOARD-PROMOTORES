@@ -217,6 +217,28 @@
       @media(max-width:540px){#racks-chart{--rack-col:4.4rem;--rack-plot-height:9rem;padding:.9rem;}#racks-chart .racks-chart__plot{grid-template-columns:1.8rem minmax(0,1fr);}}
     </style>
     <link rel="stylesheet" href="css/filter-surfaces.css?v=20261216">
+    <style id="racks-rankings-style">
+      #racks-rankings { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem; margin-top:1rem; }
+      #racks-rankings [hidden] { display:none !important; }
+      #racks-rankings .rack-ranking { min-width:0; padding:1.15rem 1.25rem; border:1px solid #304b71; border-radius:1rem;
+        background:radial-gradient(ellipse at 100% 0%,#193456,transparent 72%),linear-gradient(155deg,#122037,#0b1427 74%); box-shadow:0 8px 24px #030b1840; }
+      #racks-rankings .rack-ranking__head { display:flex; align-items:flex-start; justify-content:space-between; gap:.65rem; flex-wrap:wrap; }
+      #racks-rankings h2 { margin:0; color:#f1f7ff; font-size:1.125rem; font-weight:750; line-height:1.3; }
+      #racks-rankings .rack-ranking__sub { color:#aebfd4; font-size:.82rem; margin:.3rem 0 0; }
+      #racks-rankings .rack-ranking__sort { display:inline-flex; gap:.45rem; align-items:center; padding:.45rem .75rem; border-radius:.65rem;
+        background:#142d49; border:1px solid #365b85; color:#def2ff; font-size:.78rem; font-weight:700; cursor:pointer; white-space:nowrap; }
+      #racks-rankings .rack-ranking__sort:hover { background:#1a3e65; }
+      #racks-rankings .rack-ranking__sort:focus-visible { outline:2px solid #76b5ff; outline-offset:2px; }
+      #racks-rankings .rack-ranking__sort:disabled { opacity:.55; cursor:default; }
+      #racks-rankings .rack-ranking__list { list-style:none; margin:.85rem 0 0; padding:0; max-height:20rem; overflow:auto; scrollbar-width:thin; scrollbar-color:#417bad #142641; }
+      #racks-rankings .rack-ranking__row { display:grid; grid-template-columns:2rem minmax(0,1fr) auto; align-items:center; gap:.6rem;
+        padding:.65rem .45rem; border-top:1px solid #294161; }
+      #racks-rankings .rack-ranking__pos { color:#9dbce1; font-size:.8rem; font-variant-numeric:tabular-nums; }
+      #racks-rankings .rack-ranking__name { color:#edf5ff; font-size:.88rem; line-height:1.3; overflow-wrap:anywhere; }
+      #racks-rankings .rack-ranking__qty { color:#a9e8ff; font-size:.95rem; font-weight:750; font-variant-numeric:tabular-nums; text-align:right; }
+      #racks-rankings .rack-ranking__status { margin:.9rem 0 0; color:#aebfd4; font-size:.82rem; }
+      @media (max-width: 680px) { #racks-rankings { grid-template-columns:minmax(0,1fr); } }
+    </style>
 </head>
 <body data-app="promotores" class="text-slate-300 antialiased overflow-x-hidden">
 <button id="promoter-test-mode-badge" type="button" class="hidden fixed z-[90] bottom-3 left-3 max-w-[85vw] rounded-lg border border-blue-400/40 bg-slate-950 px-3 py-2 text-xs font-semibold text-blue-200 shadow-lg" aria-label="Perfil de teste ativo. Voltar ao perfil principal.">Perfil de teste · voltar ao principal</button>
@@ -1033,6 +1055,30 @@
                         <ol id="racks-chart-columns" class="racks-chart__columns" aria-label="Modelos e quantidades"></ol>
                     </div>
                 </div>
+            </section>
+            <section id="racks-rankings" aria-label="Rankings de racks">
+                <article class="rack-ranking" aria-labelledby="racks-ranking-promoter-title">
+                    <header class="rack-ranking__head">
+                        <div><h2 id="racks-ranking-promoter-title">Ranking de racks por promotor</h2>
+                            <p class="rack-ranking__sub">Quantidade de racks nos PDVs auditados</p></div>
+                        <button type="button" id="racks-ranking-promoter-sort" aria-label="Inverter ordem do ranking por promotor" class="rack-ranking__sort" aria-pressed="false" aria-controls="racks-ranking-promoter-list" disabled>
+                            <span aria-hidden="true">⇅</span><span>Maior → menor</span>
+                        </button>
+                    </header>
+                    <p id="racks-ranking-promoter-status" class="rack-ranking__status" aria-live="polite">Carregando ranking…</p>
+                    <ol id="racks-ranking-promoter-list" class="rack-ranking__list" aria-labelledby="racks-ranking-promoter-title" tabindex="0" hidden></ol>
+                </article>
+                <article class="rack-ranking" aria-labelledby="racks-ranking-city-title">
+                    <header class="rack-ranking__head">
+                        <div><h2 id="racks-ranking-city-title">Ranking de racks por cidade</h2>
+                            <p class="rack-ranking__sub">Quantidade de racks nos PDVs auditados</p></div>
+                        <button type="button" id="racks-ranking-city-sort" aria-label="Inverter ordem do ranking por cidade" class="rack-ranking__sort" aria-pressed="false" aria-controls="racks-ranking-city-list" disabled>
+                            <span aria-hidden="true">⇅</span><span>Maior → menor</span>
+                        </button>
+                    </header>
+                    <p id="racks-ranking-city-status" class="rack-ranking__status" aria-live="polite">Carregando ranking…</p>
+                    <ol id="racks-ranking-city-list" class="rack-ranking__list" aria-labelledby="racks-ranking-city-title" tabindex="0" hidden></ol>
+                </article>
             </section>
         </div>
     </section>
@@ -4914,7 +4960,7 @@
 <script src="js/app/catalog-visibility.js?v=20261028" defer></script>
 <script src="js/app/checkout-survey.js?v=20261216-racks-visible" defer></script>
 <script src="js/app/promoter-test-panel.js?v=20261215-full" defer></script>
-<script src="js/app/racks-filters.js?v=20261216-model-chart" defer></script>
+<script src="js/app/racks-filters.js?v=20261216-rankings" defer></script>
 <script src="js/init.js?v=20261215-test-panel" defer></script>
 
 <script>
