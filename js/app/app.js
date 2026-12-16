@@ -15985,6 +15985,7 @@ const supervisorGroups = new Map();
                 'consultas': 'Consultas',
                 'history': 'Histórico de Pedidos',
                 'titulos': 'Títulos em Aberto',
+                racks: 'Racks',
                 'feed': 'Feed de Visitas',
                 'feed': 'Feed de Visitas'
             };
@@ -15994,7 +15995,7 @@ const supervisorGroups = new Map();
 
             // This function now runs after the loader is visible
             const updateContent = () => {
-                [mainDashboard, cityView, positivacaoView, comparisonView, stockView, innovationsMonthView, coverageView, document.getElementById('mix-view'), goalsView, document.getElementById('meta-realizado-view'), document.getElementById('ai-insights-full-page'), document.getElementById('wallet-view'), document.getElementById('commercial-contacts-view'), document.getElementById('clientes-view'), document.getElementById('produtos-view'), document.getElementById('consultas-view'), document.getElementById('history-view'), document.getElementById('titulos-view'), document.getElementById('loja-perfeita-view'), document.getElementById('weekly-view'), document.getElementById('feed-view')].forEach(el => {
+                [mainDashboard, cityView, positivacaoView, comparisonView, stockView, innovationsMonthView, coverageView, document.getElementById('mix-view'), goalsView, document.getElementById('meta-realizado-view'), document.getElementById('ai-insights-full-page'), document.getElementById('wallet-view'), document.getElementById('commercial-contacts-view'), document.getElementById('clientes-view'), document.getElementById('produtos-view'), document.getElementById('consultas-view'), document.getElementById('history-view'), document.getElementById('titulos-view'), document.getElementById('loja-perfeita-view'), document.getElementById('weekly-view'), document.getElementById('feed-view'), document.getElementById('racks-view')].forEach(el => {
                     if(el) el.classList.add('hidden');
 
 
@@ -16286,6 +16287,9 @@ const supervisorGroups = new Map();
                             viewState.weekly.rendered = true;
                             viewState.weekly.dirty = false;
                         }
+                        break;
+                    case 'racks':
+                        showViewElement(document.getElementById('racks-view'));
                         break;
                     case 'feed':
                         showViewElement(document.getElementById('feed-view'));
@@ -20904,7 +20908,7 @@ const supervisorGroups = new Map();
                 // Therefore, I should hide the *siblings* (dashboard, goals-view, etc) explicitly, NOT the wrapper.
 
                 // Hide all main views
-                ['main-dashboard', 'city-view', 'comparison-view', 'stock-view', 'coverage-view', 'goals-view', 'meta-realizado-view', 'mix-view', 'innovations-month-view'].forEach(id => {
+                ['main-dashboard', 'city-view', 'comparison-view', 'stock-view', 'coverage-view', 'goals-view', 'meta-realizado-view', 'mix-view', 'innovations-month-view', 'racks-view'].forEach(id => {
                     const el = document.getElementById(id);
                     if (el) el.classList.add('hidden');
                 });
