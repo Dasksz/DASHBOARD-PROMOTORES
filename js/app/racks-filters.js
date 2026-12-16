@@ -174,7 +174,8 @@
     const clientMoney = new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'});
     const clientMonth = new Intl.DateTimeFormat('pt-BR',{month:'short',year:'numeric',timeZone:'UTC'});
     const clientRowsPerPage = 20;
-    let clientAudits = null, clientPage = 0, clientLoading = true, clientRenderKey;
+    let clientAudits = null, clientPage = 0, clientLoading = true, clientRenderKey, clientHeaderKey;
+    const fixedClientModels = displayOrder.filter(model => model !== 'Outro');
     function reportMonth(key) {
         return typeof key === 'string' && /^\d{4}-\d{2}$/.test(key) ? clientMonth.format(new Date(key + '-01T00:00:00Z')).replace('. de ','/').replace(' de ','/') : '';
     }
@@ -188,6 +189,27 @@
         const body=get('rows'),wrap=get('wrap'),status=get('status'),note=get('period'),pages=get('pages');
         if (!body || !wrap || !status || !note || !pages) return;
         const rows=Array.isArray(clientAudits?.rows) ? clientAudits.rows : [];
+        const fixedKeys=new Set(fixedClientModels.map(key));
+        const extraModels=new Map();
+        for (const item of rows) {
+            for (const rack of (Array.isArray(item.racks) ? item.racks : [])) {
+                const model=String(rack.model || '').trim();
+                const id=key(model);
+                if (id && !fixedKeys.has(id) && !extraModels.has(id)) extraModels.set(id,model);
+            }
+        }
+        const models=[...fixedClientModels,...[...extraModels.values()].sort((a,b)=>a.localeCompare(b,'pt-BR'))];
+        const header=get('head');
+        const headerKey=JSON.stringify(models);
+        if (header && clientHeaderKey!==headerKey) {
+            clientHeaderKey=headerKey;
+            header.querySelectorAll('[data-rack-model-column]').forEach(cell=>cell.remove());
+            header.append(...models.map(model=>{
+                const th=document.createElement('th');
+                th.scope='col';th.dataset.rackModelColumn='';th.className='rack-clients__model';th.textContent=model;
+                return th;
+            }));
+        }
         clientPage=Math.max(0,Math.min(clientPage,Math.ceil(rows.length/clientRowsPerPage)-1));
         const start=clientPage*clientRowsPerPage;
         const shown=rows.slice(start,start+clientRowsPerPage);
@@ -205,14 +227,16 @@
             fmt.format(rows.length)+(rows.length===1 ? ' cliente auditado' : ' clientes auditados');
         if(status.textContent!==msg) status.textContent=msg;
         wrap.hidden=!rows.length;
+        const hint=get('scroll-hint');
+        if(hint)hint.hidden=!rows.length;
         pages.hidden=rows.length<=clientRowsPerPage;
         get('prev').disabled=clientPage===0;
         get('next').disabled=start+clientRowsPerPage>=rows.length;
         const range=fmt.format(start+1)+'–'+fmt.format(start+shown.length)+' de '+fmt.format(rows.length);
         if (rows.length && get('range').textContent!==range) get('range').textContent=range;
-        const key=JSON.stringify([clientPage,shown]);
-        if (clientRenderKey===key) return;
-        clientRenderKey=key;
+        const renderKey=JSON.stringify([clientPage,models,shown]);
+        if (clientRenderKey===renderKey) return;
+        clientRenderKey=renderKey;
         body.replaceChildren(...shown.map(item=>{
             const row=document.createElement('tr');
             function cell(value,style='') {
@@ -222,18 +246,23 @@
                 row.append(td);
                 return td;
             }
-            const client=cell(item.name || item.code);
+            const client=document.createElement('th');
+            client.scope='row';client.className='rack-clients__customer';client.textContent=item.name || item.code;
+            row.append(client);
             const code=document.createElement('small');code.className='rack-clients__code';code.textContent='Cód. '+item.code;client.append(code);
             for (const amount of [item.purchase_average,item.month_revenue]) cell(Number.isFinite(amount)?clientMoney.format(amount):'—','rack-clients__money');
-            cell(item.promoter || 'Não identificado');
-            const rackCell=cell('');
-            if (Array.isArray(item.racks) && item.racks.length) {
-                const list=document.createElement('div');list.className='rack-clients__models';
-                for (const model of item.racks) {
-                    const tag=document.createElement('span');tag.className='rack-clients__chip';tag.textContent=model.model+' × '+fmt.format(model.quantity);list.append(tag);
+            cell(item.promoter || 'Não identificado','rack-clients__promoter');
+            const quantities=new Map();
+            for (const rack of (Array.isArray(item.racks) ? item.racks : [])) {
+                const id=key(rack.model);
+                if(id && Number.isSafeInteger(rack.quantity) && rack.quantity>=0) {
+                    quantities.set(id,(quantities.get(id)||0)+rack.quantity);
                 }
-                rackCell.append(list);
-            } else rackCell.textContent='Sem racks';
+            }
+            for (const model of models) {
+                const qty=quantities.get(key(model)) || 0;
+                const td=cell(fmt.format(qty),'rack-clients__model');td.dataset.zero=String(qty===0);
+            }
             return row;
         }));
     }
