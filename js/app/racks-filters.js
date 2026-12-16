@@ -39,6 +39,22 @@
     }
     const fmt = new Intl.NumberFormat('pt-BR');
     const formatPct = new Intl.NumberFormat('pt-BR', {style:'percent', maximumFractionDigits:2});
+    function displayKpis(summary) {
+        const set = (id,value) => {
+            const node=document.getElementById('racks-kpi-' + id);
+            if (node) node.textContent=value;
+        };
+        const ready = Number.isSafeInteger(summary?.in_use) && summary.in_use >= 0;
+        set('total-value',ready ? fmt.format(summary.in_use) : '—');
+        for (const kind of ['city','promoter']) {
+            const item=ready ? summary[kind] : null;
+            const hasLeader=typeof item?.name === 'string' && item.name.trim() &&
+                Number.isSafeInteger(item.quantity) && item.quantity > 0;
+            set(kind + '-value',hasLeader ? item.name.trim() : '—');
+            set(kind + '-detail',hasLeader ? fmt.format(item.quantity) + (item.quantity === 1 ? ' rack' : ' racks') :
+                ready ? 'Sem racks no recorte' : '');
+        }
+    }
     function display(result, filters) {
         const bar = document.getElementById('racks-audit-progress');
         const percent = document.getElementById('racks-audit-progress-percent');
@@ -47,6 +63,7 @@
         if (!bar || !percent || !fill || !detail) return;
         if (!result || !result.authorized || !Number.isSafeInteger(result.audited) ||
             !Number.isSafeInteger(result.total) || result.audited < 0 || result.audited > result.total) {
+            displayKpis(null);
             percent.textContent = '—';
             detail.textContent = result?.authorized === false ? 'Sem acesso a uma carteira de promotores.' : 'Não foi possível atualizar a auditoria.';
             bar.removeAttribute('aria-valuenow');
@@ -54,6 +71,7 @@
             fill.style.width = '0%';
             return;
         }
+        displayKpis(result.rack_summary);
         const ratio = result.total ? result.audited / result.total : 0;
         const label = formatPct.format(ratio);
         percent.textContent = label;
@@ -73,6 +91,7 @@
         if (!visible(el)) return;
         if (invalidate) {
             ++request.seq;
+            displayKpis(null);
             document.getElementById('racks-audit-progress-percent').textContent = '…';
             document.getElementById('racks-audit-progress-detail').textContent = 'Atualizando…';
         }

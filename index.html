@@ -894,6 +894,23 @@
                     </div>
                 </div>
             </form>
+            <section id="racks-kpis" aria-label="Indicadores de racks" class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <article class="glass-panel min-w-0 rounded-2xl border border-slate-700/60 p-4 sm:p-5">
+                    <h2 class="text-xs font-semibold uppercase tracking-wide text-slate-400">Racks em uso</h2>
+                    <p id="racks-kpi-total-value" class="mt-2 break-words font-bold text-white text-3xl tabular-nums">—</p>
+                    <p id="racks-kpi-total-detail" class="mt-1 min-h-5 text-sm text-slate-400">Nos PDVs auditados</p>
+                </article>
+                <article class="glass-panel min-w-0 rounded-2xl border border-slate-700/60 p-4 sm:p-5">
+                    <h2 class="text-xs font-semibold uppercase tracking-wide text-slate-400">Cidade com mais racks</h2>
+                    <p id="racks-kpi-city-value" class="mt-2 break-words font-bold text-white text-xl">—</p>
+                    <p id="racks-kpi-city-detail" class="mt-1 min-h-5 text-sm font-medium tabular-nums text-sky-300"></p>
+                </article>
+                <article class="glass-panel min-w-0 rounded-2xl border border-slate-700/60 p-4 sm:p-5">
+                    <h2 class="text-xs font-semibold uppercase tracking-wide text-slate-400">Promotor com mais racks</h2>
+                    <p id="racks-kpi-promoter-value" class="mt-2 break-words font-bold text-white text-xl">—</p>
+                    <p id="racks-kpi-promoter-detail" class="mt-1 min-h-5 text-sm font-medium tabular-nums text-sky-300"></p>
+                </article>
+            </section>
         </div>
     </section>
 
@@ -4774,7 +4791,7 @@
 <script src="js/app/catalog-visibility.js?v=20261028" defer></script>
 <script src="js/app/checkout-survey.js?v=20261216-racks-required" defer></script>
 <script src="js/app/promoter-test-panel.js?v=20261215-full" defer></script>
-<script src="js/app/racks-filters.js?v=20261216-live-audit" defer></script>
+<script src="js/app/racks-filters.js?v=20261216-kpis" defer></script>
 <script src="js/init.js?v=20261215-test-panel" defer></script>
 
 <script>
