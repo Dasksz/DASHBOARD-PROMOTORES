@@ -9,7 +9,6 @@
         const el = form();
         if (!el) return null;
         const result = fields(el);
-        if (result.inicio && result.fim && result.inicio > result.fim) return null;
         result.cliente = result.cliente.trim();
         return result;
     }
@@ -27,15 +26,13 @@
     }
     function sync(el) {
         const {rows, showCo, showPromotor} = state.get(el);
-        const {cocoord, promotor, inicio, fim} = el.elements;
+        const {cocoord, promotor} = el.elements;
         cocoord.disabled = !showCo;
         promotor.disabled = !showPromotor;
         cocoord.closest('label').hidden = !showCo;
         promotor.closest('label').hidden = !showPromotor;
         options(cocoord, showCo ? rows : [], 'cod_cocoord', 'nome_cocoord');
         options(promotor, showPromotor ? rows.filter(row => !cocoord.value || key(row.cod_cocoord) === cocoord.value) : [], 'cod_promotor', 'nome_promotor');
-        inicio.max = fim.value || '';
-        fim.min = inicio.value || '';
     }
     function report(el) {
         el.dispatchEvent(new CustomEvent('racks:filterschange', {bubbles:true, detail:read()}));

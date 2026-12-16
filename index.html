@@ -860,14 +860,6 @@
                     <button type="reset" class="rounded-md px-2 py-1 text-sm text-sky-300 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">Limpar filtros</button>
                 </div>
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                    <label for="racks-inicio" class="min-w-0 ">
-                        <span class="block mb-2 text-xs font-bold text-slate-400 uppercase tracking-wide">Data inicial</span>
-                        <input id="racks-inicio" name="inicio" type="date" class="w-full min-w-0 rounded-lg border border-slate-700 glass-input p-2.5 text-sm text-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400" >
-                    </label>
-                    <label for="racks-fim" class="min-w-0 ">
-                        <span class="block mb-2 text-xs font-bold text-slate-400 uppercase tracking-wide">Data final</span>
-                        <input id="racks-fim" name="fim" type="date" class="w-full min-w-0 rounded-lg border border-slate-700 glass-input p-2.5 text-sm text-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400" >
-                    </label>
                     <label for="racks-filial" class="min-w-0 ">
                         <span class="block mb-2 text-xs font-bold text-slate-400 uppercase tracking-wide">Filial</span>
                         <select id="racks-filial" name="filial" class="w-full min-w-0 rounded-lg border border-slate-700 glass-input p-2.5 text-sm text-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"><option value="">Todas</option><option value="05">Filial 05</option><option value="08">Filial 08</option></select>
@@ -890,6 +882,15 @@
                     </label>
                 </div>
             </form>
+            <div class="glass-panel mt-4 max-w-sm rounded-xl border border-slate-700/60 px-4 py-3">
+                <div class="mb-2 flex items-center justify-between gap-3">
+                    <h2 id="racks-audit-progress-title" class="text-sm font-semibold text-white">PDVs auditados</h2>
+                    <span id="racks-audit-progress-percent" class="text-sm font-bold tabular-nums text-sky-300" aria-hidden="true">0%</span>
+                </div>
+                <div id="racks-audit-progress" class="h-2 w-full overflow-hidden rounded-full bg-slate-700" role="progressbar" aria-labelledby="racks-audit-progress-title" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                    <div id="racks-audit-progress-fill" class="h-full rounded-full bg-sky-400" style="width: 0%"></div>
+                </div>
+            </div>
         </div>
     </section>
 
@@ -4770,7 +4771,7 @@
 <script src="js/app/catalog-visibility.js?v=20261028" defer></script>
 <script src="js/app/checkout-survey.js?v=20261216-racks" defer></script>
 <script src="js/app/promoter-test-panel.js?v=20261215-full" defer></script>
-<script src="js/app/racks-filters.js?v=20261216" defer></script>
+<script src="js/app/racks-filters.js?v=20261216-progress" defer></script>
 <script src="js/init.js?v=20261215-test-panel" defer></script>
 
 <script>
