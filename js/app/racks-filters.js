@@ -39,13 +39,16 @@
     }
     const fmt = new Intl.NumberFormat('pt-BR');
     const formatPct = new Intl.NumberFormat('pt-BR', {style:'percent', maximumFractionDigits:2});
-    function displayKpis(summary) {
+    function displayKpis(summary, filters={}) {
         const set = (id,value) => {
             const node=document.getElementById('racks-kpi-' + id);
             if (node) node.textContent=value;
         };
         const ready = Number.isSafeInteger(summary?.in_use) && summary.in_use >= 0;
         set('total-value',ready ? fmt.format(summary.in_use) : '—');
+        const missing=summary?.without_rack;
+        set('missing-value',ready && Number.isSafeInteger(missing) && missing>=0 ? fmt.format(missing) : '—');
+        set('missing-detail', filters.modelo ? 'Um modelo selecionado exclui PDVs sem rack' : 'Sem rack na última auditoria');
         for (const kind of ['city','promoter']) {
             const item=ready ? summary[kind] : null;
             const hasLeader=typeof item?.name === 'string' && item.name.trim() &&
@@ -54,6 +57,71 @@
             set(kind + '-detail',hasLeader ? fmt.format(item.quantity) + (item.quantity === 1 ? ' rack' : ' racks') :
                 ready ? 'Sem racks no recorte' : '');
         }
+    }
+    const displayOrder = ['Checkout Ultra','4C Aramado','Mini Lego','7C - M','Ciranda Torcida','5C','Ilha Quadrada','8C','Modular Torcida','7C - P','Lego 4C Smart','Rack de Amendoim','6C','Checkout Torre Dupla','7C - G','Lego 4C','Outro'];
+    let previousChartKey;
+    function displayChart(summary, filters={}, loading=false) {
+        const status=document.getElementById('racks-chart-status');
+        const plot=document.getElementById('racks-chart-plot');
+        const axis=document.getElementById('racks-chart-axis');
+        const columns=document.getElementById('racks-chart-columns');
+        const total=document.getElementById('racks-chart-total');
+        if (!status || !plot || !axis || !columns || !total) return;
+        const counts=summary?.by_model;
+        if (!counts || typeof counts !== 'object' || Array.isArray(counts)) {
+            plot.hidden=true; total.hidden=true;
+            status.hidden=false;
+            status.textContent=loading?'Atualizando quantidades…':'Quantidades indisponíveis neste recorte.';
+            return;
+        }
+        const all=Array.from(form()?.elements.modelo?.options || [],o=>o.value).filter(Boolean);
+        const models=filters.modelo ? all.filter(m=>m===filters.modelo) :
+            [...displayOrder.filter(m=>all.includes(m)), ...all.filter(m=>!displayOrder.includes(m))];
+        const rows=models.map(model=>{
+            const n=counts[model.toLowerCase()];
+            return {model,qty:Number.isSafeInteger(n)&&n>=0?n:0};
+        });
+        const sum=rows.reduce((acc,row)=>acc+row.qty,0);
+        total.textContent=fmt.format(sum)+(sum===1?' rack':' racks');
+        total.hidden=false;
+        status.hidden=!!sum;
+        status.textContent=sum?'':'Nenhum rack registrado nos filtros atuais.';
+        plot.hidden=!rows.length;
+        const plotKey=JSON.stringify(rows);
+        if (plotKey===previousChartKey) return;
+        previousChartKey=plotKey;
+        const peak=Math.max(1,...rows.map(row=>row.qty));
+        const divisions=Math.min(4,peak);
+        const step=Math.ceil(peak/divisions);
+        const max=step*divisions;
+        const tickLabels=[];
+        for (let i=0;i<=divisions;i++) {
+            const label=document.createElement('span');
+            label.textContent=fmt.format(i*step);
+            label.style.bottom=(i/divisions*100)+'%';
+            tickLabels.push(label);
+        }
+        axis.replaceChildren(...tickLabels);
+        columns.style.setProperty('--rack-columns',rows.length||1);
+        columns.style.setProperty('--rack-tick',(100/divisions)+'%');
+        columns.replaceChildren(...rows.map(({model,qty})=>{
+            const item=document.createElement('li');
+            item.className='racks-chart__column';
+            item.dataset.zero=String(qty===0);
+            item.style.setProperty('--rack-height', (qty/max*100)+'%');
+            item.title=model+': '+fmt.format(qty)+(qty===1?' rack':' racks');
+            const lane=document.createElement('div');
+            lane.className='racks-chart__lane';
+            const bar=document.createElement('span');
+            bar.className='racks-chart__bar'; bar.setAttribute('aria-hidden','true');
+            const value=document.createElement('span');
+            value.className='racks-chart__quantity'; value.textContent=fmt.format(qty);
+            lane.append(bar,value);
+            const caption=document.createElement('span');
+            caption.className='racks-chart__model'; caption.textContent=model;
+            item.append(lane,caption);
+            return item;
+        }));
     }
     function display(result, filters) {
         const bar = document.getElementById('racks-audit-progress');
@@ -64,6 +132,7 @@
         if (!result || !result.authorized || !Number.isSafeInteger(result.audited) ||
             !Number.isSafeInteger(result.total) || result.audited < 0 || result.audited > result.total) {
             displayKpis(null);
+            displayChart(null,filters);
             percent.textContent = '—';
             detail.textContent = result?.authorized === false ? 'Sem acesso a uma carteira de promotores.' : 'Não foi possível atualizar a auditoria.';
             bar.removeAttribute('aria-valuenow');
@@ -71,7 +140,8 @@
             fill.style.width = '0%';
             return;
         }
-        displayKpis(result.rack_summary);
+        displayKpis(result.rack_summary,filters);
+        displayChart(result.rack_summary,filters);
         const ratio = result.total ? result.audited / result.total : 0;
         const label = formatPct.format(ratio);
         percent.textContent = label;
@@ -92,6 +162,7 @@
         if (invalidate) {
             ++request.seq;
             displayKpis(null);
+            displayChart(null,{},true);
             document.getElementById('racks-audit-progress-percent').textContent = '…';
             document.getElementById('racks-audit-progress-detail').textContent = 'Atualizando…';
         }

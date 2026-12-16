@@ -137,7 +137,8 @@
     </style>
     <style id="racks-kpis-style">
       #racks-kpis { display:grid; grid-template-columns:1fr; gap:1rem; margin-top:1rem; }
-      @media(min-width:740px){ #racks-kpis { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+      @media(min-width:740px){ #racks-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+      @media(min-width:1080px){ #racks-kpis { grid-template-columns:repeat(4,minmax(0,1fr)); } }
       #racks-kpis .racks-kpi {
         --rack-accent:#8ad8ff;
         --rack-glow:56,133,228;
@@ -167,11 +168,11 @@
         max-width:100%; margin:0; color:#f1f7ff; font-size:clamp(1.12rem,1.75vw,1.6rem);
         font-weight:750; letter-spacing:-.025em; line-height:1.2; overflow-wrap:anywhere;
       }
-      #racks-kpis .racks-kpi--total .racks-kpi__value {
+      #racks-kpis .racks-kpi--total .racks-kpi__value, #racks-kpis .racks-kpi--missing .racks-kpi__value {
         color:var(--rack-accent); font-size:2.65rem; font-weight:800; line-height:.95; font-variant-numeric:tabular-nums;
       }
       #racks-kpis .racks-kpi__detail { margin:0; min-width:0; font-size:.78rem; line-height:1.25; color:#aebfd4; }
-      #racks-kpis .racks-kpi:not(.racks-kpi--total) .racks-kpi__detail:not(:empty) {
+      #racks-kpis .racks-kpi:not(.racks-kpi--total):not(.racks-kpi--missing) .racks-kpi__detail:not(:empty) {
         color:var(--rack-accent); font-weight:700; font-variant-numeric:tabular-nums;
         background:rgba(var(--rack-glow),.12); border:1px solid rgba(var(--rack-glow),.2);
         border-radius:99px; padding:.18rem .55rem;
@@ -181,6 +182,39 @@
         #racks-kpis .racks-kpi { min-height:0; gap:.55rem; padding:.85rem 1rem; }
         #racks-kpis .racks-kpi--total .racks-kpi__value { font-size:2.2rem; }
       }
+    </style>
+    <style id="racks-chart-style">
+      #racks-chart { --rack-col:4rem; --rack-plot-height: 11.5rem; margin-top:1rem; min-width:0; padding:1.15rem 1.25rem; border-radius:1rem;
+        border:1px solid rgba(73,143,231,.26);
+        background:radial-gradient(ellipse at 100% 0%,rgba(45,128,222,.13),transparent 65%),linear-gradient(155deg,#122037,#0b1427 74%);
+        box-shadow:0 8px 24px rgba(3,11,24,.25),0 0 20px rgba(56,133,228,.075); }
+      #racks-chart [hidden] { display:none !important; }
+      #racks-chart .racks-chart__head { display:flex; align-items:flex-start; justify-content:space-between; gap:.65rem 1rem; flex-wrap:wrap; }
+      #racks-chart-title { margin:0; color:#f1f7ff; font-size:1.125rem; line-height:1.3; font-weight:750; }
+      #racks-chart .racks-chart__head p,#racks-chart .racks-chart__status { margin:.3rem 0 0; color:#aebfd4; font-size:.82rem; }
+      #racks-chart .racks-chart__total { padding:.26rem .7rem; border-radius:99px; border:1px solid #284966;
+        background:#152f48; color:#a9e8ff; font-size:.78rem; font-weight:700; white-space:nowrap; }
+      #racks-chart .racks-chart__status { margin-top:1rem; }
+      #racks-chart .racks-chart__plot { margin-top:1.1rem; padding-top:.55rem; display:grid; grid-template-columns:2.4rem minmax(0,1fr); }
+      #racks-chart .racks-chart__axis { position:relative; margin-top:1.2rem; height:var(--rack-plot-height); color:#9cb3ce; font-size:.7rem; font-variant-numeric:tabular-nums; }
+      #racks-chart .racks-chart__axis span { position:absolute; right:.45rem; transform:translateY(50%); }
+      #racks-chart .racks-chart__scroll { min-width:0; overflow-x:auto; padding:1.2rem 0 .35rem; scrollbar-width:thin; scrollbar-color:#417bad #142641; }
+      #racks-chart .racks-chart__scroll:focus-visible { outline:2px solid #7ce6fa; outline-offset:3px; }
+      #racks-chart .racks-chart__columns { isolation:isolate; position:relative; list-style:none; margin:0; padding:0; display:grid; min-width:100%;
+        grid-template-columns:repeat(var(--rack-columns,1),minmax(var(--rack-col),1fr)); width:max(100%, calc(var(--rack-columns,1) * var(--rack-col))); }
+      #racks-chart .racks-chart__columns::before { content:""; pointer-events:none; position:absolute; z-index:-1; inset:0 0 auto; height:var(--rack-plot-height);
+        background:repeating-linear-gradient(to top,rgba(106,157,214,.19) 0px 1px,transparent 1px var(--rack-tick,25%)); border-top:1px solid rgba(106,157,214,.19); }
+      #racks-chart .racks-chart__column { min-width:0; text-align:center; }
+      #racks-chart .racks-chart__lane { height:var(--rack-plot-height); position:relative; display:grid; align-items:end; justify-items:center; border-bottom:1px solid rgba(106,157,214,.21); }
+      #racks-chart .racks-chart__bar { width:56%; max-width:3.45rem; min-width:1.05rem; height:var(--rack-height,0%);
+        background:linear-gradient(180deg,#79dcfb 0%,#398ce1 56%,#2454a9 100%); border-radius:.32rem .32rem 0 0;
+        box-shadow:0 0 13px #428ce844; }
+      #racks-chart .racks-chart__column[data-zero="true"] .racks-chart__bar { height:2px; border-radius:2px; background:#39506e; box-shadow:none; }
+      #racks-chart .racks-chart__quantity { position:absolute; bottom:var(--rack-height,0%); transform:translateY(-.18rem);
+        font-weight:700; color:#c9f2ff; font-size:.72rem; font-variant-numeric:tabular-nums; }
+      #racks-chart .racks-chart__column[data-zero="true"] .racks-chart__quantity { color:#8fa5bf; }
+      #racks-chart .racks-chart__model { display:block; padding:.44rem .22rem 0; color:#d0def1; font-size:.72rem; line-height:1.2; overflow-wrap:anywhere; }
+      @media(max-width:540px){#racks-chart{--rack-col:4.4rem;--rack-plot-height:9rem;padding:.9rem;}#racks-chart .racks-chart__plot{grid-template-columns:1.8rem minmax(0,1fr);}}
     </style>
 </head>
 <body data-app="promotores" class="text-slate-300 antialiased overflow-x-hidden">
@@ -972,6 +1006,32 @@
                         <p id="racks-kpi-promoter-detail" class="racks-kpi__detail"></p>
                     </div>
                 </article>
+                <article class="racks-kpi racks-kpi--missing">
+                    <div class="racks-kpi__head">
+                        <span class="racks-kpi__icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3v18M19 3v18M5 7h14M5 19h14M9 11l6 5m0-5-6 5"/></svg></span>
+                        <h2>PDVs sem rack</h2>
+                    </div>
+                    <div class="racks-kpi__body">
+                        <p id="racks-kpi-missing-value" class="racks-kpi__value">—</p>
+                        <p id="racks-kpi-missing-detail" class="racks-kpi__detail">Sem rack na última auditoria</p>
+                    </div>
+                </article>
+            </section>
+            <section id="racks-chart" aria-labelledby="racks-chart-title">
+                <header class="racks-chart__head">
+                    <div>
+                        <h2 id="racks-chart-title">Racks por modelo</h2>
+                        <p>Quantidades registradas na última auditoria de cada PDV</p>
+                    </div>
+                    <span id="racks-chart-total" class="racks-chart__total" hidden></span>
+                </header>
+                <p id="racks-chart-status" class="racks-chart__status" aria-live="polite">Carregando quantidades…</p>
+                <div id="racks-chart-plot" class="racks-chart__plot" hidden>
+                    <div id="racks-chart-axis" class="racks-chart__axis" aria-hidden="true"></div>
+                    <div class="racks-chart__scroll" tabindex="0" aria-label="Colunas de quantidade por modelo; role horizontalmente para ver todos">
+                        <ol id="racks-chart-columns" class="racks-chart__columns" aria-label="Modelos e quantidades"></ol>
+                    </div>
+                </div>
             </section>
         </div>
     </section>
@@ -4853,7 +4913,7 @@
 <script src="js/app/catalog-visibility.js?v=20261028" defer></script>
 <script src="js/app/checkout-survey.js?v=20261216-racks-required" defer></script>
 <script src="js/app/promoter-test-panel.js?v=20261215-full" defer></script>
-<script src="js/app/racks-filters.js?v=20261216-kpis" defer></script>
+<script src="js/app/racks-filters.js?v=20261216-model-chart" defer></script>
 <script src="js/init.js?v=20261215-test-panel" defer></script>
 
 <script>
