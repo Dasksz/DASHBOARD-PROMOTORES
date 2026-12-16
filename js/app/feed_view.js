@@ -23,7 +23,6 @@ const FeedVisitas = (() => {
     let feedCurrentCityFilter = '';
     let feedCurrentFilialFilter = 'all';
     let feedCurrentPromotorFilter = '';
-    let feedCurrentCocoordFilter = '';
     let feedAllPosts = [];
 
 
@@ -100,7 +99,6 @@ const FeedVisitas = (() => {
                 feedCurrentCityFilter = '';
                 feedCurrentFilialFilter = 'all';
                 feedCurrentPromotorFilter = '';
-                feedCurrentCocoordFilter = '';
                 updateFiltersUI();
                 loadFeed(true);
             };
@@ -154,12 +152,6 @@ const FeedVisitas = (() => {
         };
         const promoterSelect = document.getElementById('feed-promotor-filter');
         if (promoterSelect) promoterSelect.onchange = () => setPromotorFilter(promoterSelect.value);
-        const cocoordSelect = document.getElementById('feed-cocoord-filter');
-        if (cocoordSelect) cocoordSelect.onchange = () => {
-            feedCurrentCocoordFilter = cocoordSelect.value;
-            checkClearBtn();
-            loadFeed(true);
-        };
         const photosToggle = document.getElementById('feed-show-without-photos');
         if (photosToggle) photosToggle.onchange = () => {
             showWithoutPhotos = photosToggle.checked;
@@ -292,7 +284,7 @@ const FeedVisitas = (() => {
     function checkClearBtn() {
         const btn = document.getElementById('feed-clear-all-filters-btn');
         if(btn) {
-            if(feedCurrentClientFilter || feedCurrentCityFilter || feedCurrentFilialFilter !== 'all' || feedCurrentPromotorFilter || feedCurrentCocoordFilter) {
+            if(feedCurrentClientFilter || feedCurrentCityFilter || feedCurrentFilialFilter !== 'all' || feedCurrentPromotorFilter) {
                 btn.classList.remove('hidden');
             } else {
                 btn.classList.add('hidden');
@@ -308,13 +300,10 @@ const FeedVisitas = (() => {
 
         document.getElementById('feed-filial-filter').value = feedCurrentFilialFilter;
         document.getElementById('feed-promotor-filter').value = feedCurrentPromotorFilter;
-        const cocoordSelect = document.getElementById('feed-cocoord-filter');
-        if (cocoordSelect) cocoordSelect.value = feedCurrentCocoordFilter;
         checkClearBtn();
     }
 
     function populateFiltersDropdowns() {
-        populateCocoordFilter();
         const select = document.getElementById('feed-promotor-filter');
         if (!select) return;
         const names = new Set();
@@ -329,42 +318,6 @@ const FeedVisitas = (() => {
         select.replaceChildren(new Option('Todos', ''));
         [...names].sort((a,b) => a.localeCompare(b, 'pt-BR')).forEach(name => select.add(new Option(name, name)));
         select.value = feedCurrentPromotorFilter;
-    }
-
-    function cocoordCode(value) {
-        return String(value ?? '').trim().toUpperCase();
-    }
-
-    function visitCocoordKey(visit) {
-        // Prefer the co-coordinator recorded for the visit, not the current assignment.
-        return cocoordCode(visit.cod_cocoord) || cocoordCode(visit.hierarchy_cod_cocoord);
-    }
-
-    function populateCocoordFilter() {
-        const select = document.getElementById('feed-cocoord-filter');
-        if (!select) return;
-        const knownNames = new Map();
-        for (const row of (window.embeddedData?.hierarchy || [])) {
-            const key = cocoordCode(row.cod_cocoord);
-            const name = String(row.nome_cocoord || '').trim();
-            if (key && name) knownNames.set(key, name);
-        }
-        const labels = new Map();
-        for (const visit of [...monthlyPosts, ...periodPosts]) {
-            const key = visitCocoordKey(visit);
-            if (!key) continue;
-            const hierarchyKey = cocoordCode(visit.hierarchy_cod_cocoord);
-            const visitName = !hierarchyKey || key === hierarchyKey ? String(visit.nome_cocoord || '').trim() : '';
-            const name = visitName || knownNames.get(key);
-            if (name || !labels.has(key)) labels.set(key, name || (key.includes('@') ? 'Sem nome cadastrado' : key));
-        }
-        if (feedCurrentCocoordFilter && !labels.has(feedCurrentCocoordFilter)) {
-            labels.set(feedCurrentCocoordFilter, select.selectedOptions[0]?.text || 'Co-coordenador selecionado');
-        }
-        select.replaceChildren(new Option('Todos', ''));
-        [...labels].sort(([keyA, a], [keyB, b]) => a.localeCompare(b, 'pt-BR') || keyA.localeCompare(keyB))
-            .forEach(([key, name]) => select.add(new Option(name, key)));
-        select.value = feedCurrentCocoordFilter;
     }
 
     function setPromotorFilter(val) {
@@ -394,7 +347,6 @@ const FeedVisitas = (() => {
     }
 
     function matchesFeedFilters(visit, favorites = false) {
-        if (feedCurrentCocoordFilter && visitCocoordKey(visit) !== feedCurrentCocoordFilter) return false;
         if (feedCurrentFilialFilter !== 'all' && String(visit.client_filial || '').padStart(2, '0') !== feedCurrentFilialFilter) return false;
         if (feedCurrentPromotorFilter && promoterName(visit) !== feedCurrentPromotorFilter) return false;
         if (feedCurrentCityFilter && !String(visit.client_cidade || '').toLowerCase().includes(feedCurrentCityFilter)) return false;
@@ -452,7 +404,7 @@ const FeedVisitas = (() => {
         document.getElementById('feed-kpi-photos').textContent = stats.photos.toLocaleString('pt-BR');
         document.getElementById('feed-kpi-duration').textContent = stats.averageMinutes === null ? '—' : `${stats.averageMinutes.toLocaleString('pt-BR', {maximumFractionDigits: 1})} min`;
         const month = new Date().toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo', month: 'long', year: 'numeric' });
-        document.getElementById('feed-kpi-period').textContent = `Mês atual: ${month} • conforme os filtros de filial, co-coordenador, promotor, cliente e cidade`;
+        document.getElementById('feed-kpi-period').textContent = `Mês atual: ${month} • conforme os filtros de filial, promotor, cliente e cidade`;
     }
 
     function resetFeed() {
