@@ -37,6 +37,66 @@
     function report(el) {
         el.dispatchEvent(new CustomEvent('racks:filterschange', {bubbles:true, detail:read()}));
     }
+    const fmt = new Intl.NumberFormat('pt-BR');
+    const formatPct = new Intl.NumberFormat('pt-BR', {style:'percent', maximumFractionDigits:2});
+    function display(result, filters) {
+        const bar = document.getElementById('racks-audit-progress');
+        const percent = document.getElementById('racks-audit-progress-percent');
+        const fill = document.getElementById('racks-audit-progress-fill');
+        const detail = document.getElementById('racks-audit-progress-detail');
+        if (!bar || !percent || !fill || !detail) return;
+        if (!result || !result.authorized || !Number.isSafeInteger(result.audited) ||
+            !Number.isSafeInteger(result.total) || result.audited < 0 || result.audited > result.total) {
+            percent.textContent = '—';
+            detail.textContent = result?.authorized === false ? 'Sem acesso a uma carteira de promotores.' : 'Não foi possível atualizar a auditoria.';
+            bar.removeAttribute('aria-valuenow');
+            bar.setAttribute('aria-valuetext', detail.textContent);
+            fill.style.width = '0%';
+            return;
+        }
+        const ratio = result.total ? result.audited / result.total : 0;
+        const label = formatPct.format(ratio);
+        percent.textContent = label;
+        detail.textContent = !result.total ? 'Nenhum PDV na malha filtrada.' :
+            fmt.format(result.audited) + ' de ' + fmt.format(result.total) +
+            (filters.modelo ? ' PDVs da malha com o modelo selecionado' : ' PDVs da malha auditados');
+        bar.setAttribute('aria-valuenow', String(ratio * 100));
+        bar.setAttribute('aria-valuetext', label + ', ' + detail.textContent);
+        fill.style.width = (ratio * 100) + '%';
+    }
+    function visible(el) {
+        return !document.hidden && root.location.hash === '#racks' &&
+            !el.closest('#racks-view')?.classList.contains('hidden');
+    }
+    function refresh(el, invalidate=false) {
+        const {request} = state.get(el);
+        if (!visible(el)) return;
+        if (invalidate) {
+            ++request.seq;
+            document.getElementById('racks-audit-progress-percent').textContent = '…';
+            document.getElementById('racks-audit-progress-detail').textContent = 'Atualizando…';
+        }
+        clearTimeout(request.timer);
+        request.timer = setTimeout(async () => {
+            if (!visible(el)) return;
+            const filters = read();
+            const seq = ++request.seq;
+            const bar = document.getElementById('racks-audit-progress');
+            bar?.setAttribute('aria-busy', 'true');
+            try {
+                const {data,error} = await root.supabaseClient.rpc('racks_audit_progress_v1', {
+                    p_filial: filters.filial || null, p_cocoord: filters.cocoord || null,
+                    p_promotor: filters.promotor || null, p_modelo: filters.modelo || null,
+                    p_cliente: filters.cliente || null
+                });
+                if (seq === request.seq && visible(el)) display(error ? null : data, filters);
+            } catch (_) {
+                if (seq === request.seq && visible(el)) display(null, filters);
+            } finally {
+                if (seq === request.seq) bar?.removeAttribute('aria-busy');
+            }
+        }, invalidate ? 200 : 0);
+    }
     function init(hierarchy, context, rawRole) {
         const el = form();
         if (!el) return;
@@ -47,13 +107,21 @@
             row && !synthetic.has(key(row.cod_promotor)) &&
             (admin || (isCoord && key(row.cod_coord) === key(context.coord)) ||
                 (isCo && key(row.cod_cocoord) === key(context.cocoord))));
-        if (!state.has(el)) {
+        const previous = state.get(el);
+        const request = previous?.request || {seq:0, timer:null};
+        if (!previous) {
+            el.addEventListener('racks:filterschange', () => refresh(el,true));
+            el.elements.cliente.addEventListener('input', () => refresh(el,true));
+            root.setInterval(() => refresh(el), 30000);
+            root.addEventListener('focus', () => refresh(el));
+            document.addEventListener('visibilitychange', () => refresh(el));
             el.addEventListener('submit', event => event.preventDefault());
             el.addEventListener('change', () => { sync(el); report(el); });
             el.addEventListener('reset', () => setTimeout(() => { sync(el); report(el); }, 0));
         }
-        state.set(el, {rows, showCo:admin || isCoord, showPromotor:admin || isCoord || isCo});
+        state.set(el, {request, rows, showCo:admin || isCoord, showPromotor:admin || isCoord || isCo});
         sync(el);
+        refresh(el);
     }
     root.PrimeRacksFilters = Object.freeze({init, read});
 })(window);
