@@ -15893,7 +15893,18 @@ const supervisorGroups = new Map();
             el.classList.remove('hidden');
         }
 
+        function isPromoterForRacks() {
+            const normalizedRole = String(window.userRole || '').trim().toLowerCase();
+            const hierarchyRole = String(window.userHierarchyContext?.role || '').trim().toLowerCase();
+            return Boolean(window.userIsPromoter || hierarchyRole === 'promotor' || normalizedRole === 'promotor'
+                || normalizedRole.startsWith('promotor_teste')
+                || (normalizedRole && window.embeddedData?.hierarchy?.some(row =>
+                    String(row.cod_promotor || '').trim().toLowerCase() === normalizedRole)));
+        }
+
         function updateNavigationVisibility() {
+            const hideRacks = isPromoterForRacks();
+            document.querySelectorAll('[data-target="racks"]').forEach(link => link.classList.toggle('hidden', hideRacks));
             const role = (window.userRole || '').trim().toLowerCase();
             const isRestricted = role === 'promotor' || role === 'vendedor' || window.userIsSeller || window.userIsPromoter;
 
@@ -15918,6 +15929,11 @@ const supervisorGroups = new Map();
         }
 
         async function renderView(view, options = {}) {
+            if (view === 'racks' && isPromoterForRacks()) {
+                try { history.replaceState(null, '', '#dashboard'); } catch (_) {}
+                window.showToast?.('warning', 'A aba Racks não está disponível para promotores.');
+                return renderView('dashboard', { skipHistory: true });
+            }
             updateNavigationVisibility();
             updateFabVisibility(view);
 
