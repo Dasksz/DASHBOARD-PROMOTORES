@@ -75,6 +75,7 @@ function section(start, end) {
         form.requestSubmit(); await tick();
         check(!updates && !gpsCalls,'required scores block checkout before GPS');
         scores.forEach(s=>s.value='4');
+        const noRacks=form.querySelector('[data-no-racks]'); noRacks.click();
         box('ruptura').click();
         form.requestSubmit();await tick();
         check(!updates && !gpsCalls && lastToast.includes('1 a 10'),'select at least one opportunity');
@@ -87,6 +88,15 @@ function section(start, end) {
         check(!desc.required && desc.maxLength===300,'description is optional and short');
         const invalid={...window.PrimeCheckoutSurvey.read(form),oportunidades:['nenhuma','ruptura']};
         check(!window.PrimeCheckoutSurvey.valid(invalid),'conflicting options rejected by validation');
+        noRacks.click();
+        form.requestSubmit(); await tick();
+        check(!updates && !gpsCalls && lastToast.includes('Não há racks'),'missing racks block submission before GPS');
+        form.querySelector('[data-add-rack]').click();
+        form.requestSubmit(); await tick();
+        check(!updates && !gpsCalls,'blank rack row cannot close checkout');
+        form.querySelector('[data-rack-model]').value='5C';
+        form.querySelector('[data-rack-qty]').value='2';
+        check(window.PrimeCheckoutSurvey.hasRackAnswer(window.PrimeCheckoutSurvey.read(form)),'valid model and quantity satisfy rack gate');
         const canvas=document.createElement('canvas');canvas.width=100;canvas.height=200;
         const blob=await new Promise(r=>canvas.toBlob(r,'image/png'));
         const photo=await compressImage(new File([blob],'camera.png',{type:'image/png'}));
@@ -118,10 +128,12 @@ function section(start, end) {
         check(updates===1 && current.checkout_at && visitaAbertaId===null,'one update stores and closes with a photo and no description');
         check(current.respostas.fotos.length===1 && !current.respostas.questionario_checkout.descricao,'one uploaded photo is enough');
         check(current.respostas.questionario_checkout.notas.checkout===4 && current.respostas.is_off_route===true,'new answers and legacy visit metadata preserved');
-        check(window.PrimeCheckoutSurvey.summary(current.respostas.questionario_checkout).length===10,'feed gets human-readable answers');
+        check(window.PrimeCheckoutSurvey.summary(current.respostas.questionario_checkout).length===11,'feed gets human-readable answers');
         await fazerCheckIn('999999');await tick();
         check(visitaAbertaId===43 && modal.classList.contains('hidden'),'check-in records entry and does not open questionnaire');
         await abrirPesquisa();scores.forEach(s=>s.value='5');box('nenhuma').click();
+        form.querySelector('[data-no-racks]').click();
+        check(window.PrimeCheckoutSurvey.hasRackAnswer(window.PrimeCheckoutSurvey.read(form)), 'explicit no-racks satisfies gate');
         desc.value='Comentário opcional com evidência';
         const beforePhotoGate=gpsCalls;
         form.requestSubmit();await tick();
@@ -134,6 +146,7 @@ function section(start, end) {
         form.requestSubmit();await tick();
         check(updates===2 && current.checkout_latitude===null && current.respostas.checkout_location.status==='unavailable','confirmed GPS failure retains the checkout diagnosis');
         check(current.respostas.questionario_checkout.descricao==='Comentário opcional com evidência' && current.respostas.fotos.length===1,'optional description is saved with the uploaded photo');
+        check(current.respostas.questionario_checkout.racks.length===0,'no racks is saved explicitly');
         return results;
       })()`);
     }, {
@@ -165,3 +178,4 @@ function section(start, end) {
     assert.ok(html.includes('geral: 4,') && html.includes('Geral (até 4)'));
   } finally {await browser.close();}
 })().catch(err=>{console.error(err);process.exitCode=1;});
+
