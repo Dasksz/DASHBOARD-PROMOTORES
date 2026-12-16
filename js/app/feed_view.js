@@ -86,10 +86,16 @@ const FeedVisitas = (() => {
 
         if (toggleBtn && panel) {
             toggleBtn.onclick = () => {
-                panel.classList.toggle('hidden');
-                if (!panel.classList.contains('hidden')) {
-                    populateFiltersDropdowns();
-                }
+                const open = !panel.classList.toggle('hidden');
+                toggleBtn.setAttribute('aria-expanded', String(open));
+                if (!open) return;
+                populateFiltersDropdowns();
+                // On small screens bring the fields into view when the toolbar is near the fold.
+                requestAnimationFrame(() => {
+                    if (panel.classList.contains('hidden')) return;
+                    const { top } = panel.getBoundingClientRect();
+                    if (top < 0 || top > window.innerHeight - 100) panel.scrollIntoView({ block: 'start' });
+                });
             };
         }
 

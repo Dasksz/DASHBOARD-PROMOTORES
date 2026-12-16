@@ -1053,7 +1053,7 @@
                         </svg>
                     </div>
                     
-                    <button id="feed-toggle-filters-btn" class="w-full sm:w-auto flex justify-center items-center gap-2 px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 font-medium rounded-lg border border-slate-700 transition-colors shadow-sm focus-visible:ring-2 focus-visible:ring-[#FF5E00] focus-visible:outline-none focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900">
+                    <button type="button" id="feed-toggle-filters-btn" aria-controls="feed-filters-panel" aria-expanded="false" class="w-full sm:w-auto flex justify-center items-center gap-2 px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 font-medium rounded-lg border border-slate-700 transition-colors shadow-sm focus-visible:ring-2 focus-visible:ring-[#FF5E00] focus-visible:outline-none focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"></path></svg>
                         Filtros
                     </button>
@@ -1069,15 +1069,6 @@
                 </div>
             </header>
             
-            <section class="mb-6" aria-label="Indicadores do mês atual">
-                <p id="feed-kpi-period" class="text-sm text-slate-400 mb-3">Mês atual</p>
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4" aria-live="polite">
-                    <div class="glass-panel p-5 rounded-xl border border-slate-700"><p class="text-sm text-slate-400">Visitas distintas</p><p id="feed-kpi-visits" class="text-3xl font-bold text-white mt-2">—</p><p class="text-xs text-slate-500 mt-2">Cada cliente contado uma vez no mês</p></div>
-                    <div class="glass-panel p-5 rounded-xl border border-slate-700"><p class="text-sm text-slate-400">Tempo médio de loja</p><p id="feed-kpi-duration" class="text-3xl font-bold text-white mt-2">—</p><p class="text-xs text-slate-500 mt-2">Check-in até checkout das visitas encerradas</p></div>
-                    <div class="glass-panel p-5 rounded-xl border border-slate-700"><p class="text-sm text-slate-400">Visitas com fotos</p><p id="feed-kpi-photos" class="text-3xl font-bold text-white mt-2">—</p><p class="text-xs text-slate-500 mt-2">Cada cliente com foto contado uma vez no mês</p></div>
-                </div>
-            </section>
-            <label class="flex items-center gap-2 text-sm text-slate-300 mb-6 cursor-pointer"><input id="feed-show-without-photos" type="checkbox" class="accent-orange-500">Ver registros s/fotos</label>
             <!-- FEED FILTERS PANEL -->
             <div id="feed-filters-panel" class="relative z-50 hidden glass-panel p-4 rounded-xl border border-slate-700 mb-6 animate-fade-in-up">
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
@@ -1125,6 +1116,15 @@
                 </div>
             </div>
 
+            <section class="mb-6" aria-label="Indicadores do mês atual">
+                <p id="feed-kpi-period" class="text-sm text-slate-400 mb-3">Mês atual</p>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4" aria-live="polite">
+                    <div class="glass-panel p-5 rounded-xl border border-slate-700"><p class="text-sm text-slate-400">Visitas distintas</p><p id="feed-kpi-visits" class="text-3xl font-bold text-white mt-2">—</p><p class="text-xs text-slate-500 mt-2">Cada cliente contado uma vez no mês</p></div>
+                    <div class="glass-panel p-5 rounded-xl border border-slate-700"><p class="text-sm text-slate-400">Tempo médio de loja</p><p id="feed-kpi-duration" class="text-3xl font-bold text-white mt-2">—</p><p class="text-xs text-slate-500 mt-2">Check-in até checkout das visitas encerradas</p></div>
+                    <div class="glass-panel p-5 rounded-xl border border-slate-700"><p class="text-sm text-slate-400">Visitas com fotos</p><p id="feed-kpi-photos" class="text-3xl font-bold text-white mt-2">—</p><p class="text-xs text-slate-500 mt-2">Cada cliente com foto contado uma vez no mês</p></div>
+                </div>
+            </section>
+            <label class="flex items-center gap-2 text-sm text-slate-300 mb-6 cursor-pointer"><input id="feed-show-without-photos" type="checkbox" class="accent-orange-500">Ver registros s/fotos</label>
             <div id="feed-error-message" class="hidden bg-red-500/10 border border-red-500/50 text-red-500 p-4 rounded-xl mb-6"></div>
 
             <div id="feed-loading" class="hidden py-8 text-center">
@@ -5037,7 +5037,7 @@
     };
 </script>
 <script src="js/app/visit-timing.js?v=20261215-pausa"></script>
-<script src="js/app/feed_view.js?v=20261215-pausa"></script>
+<script src="js/app/feed_view.js?v=20261216-filters-visible"></script>
 <script src="js/app/commercial-identity-ui.js?v=20261215-responsive" defer></script>
 </body>
 </html>
