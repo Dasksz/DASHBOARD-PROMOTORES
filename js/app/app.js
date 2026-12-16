@@ -25443,7 +25443,7 @@ const supervisorGroups = new Map();
                 previews.appendChild(image);
             }
             window.updateGeralPreview?.(); window.updateAntesPreview?.(); window.updateDepoisPreview?.();
-            notice.textContent = 'Responda às perguntas 1 a 10 e anexe pelo menos uma foto para finalizar a visita.';
+            notice.textContent = 'Responda às perguntas 1 a 10, informe os racks e anexe pelo menos uma foto para finalizar a visita.';
             submit.disabled = false;
         } catch (error) {
             if (sequence === surveyLoadSequence) {
@@ -26626,6 +26626,14 @@ const supervisorGroups = new Map();
             const btn = e.target.querySelector('button[type="submit"]');
             if (btn.disabled || checkoutSubmitting || pauseSubmitting || visitPhase() === 'paused') return;
             const questionario = window.PrimeCheckoutSurvey.read(e.target);
+            const rackAnswer = window.PrimeCheckoutSurvey.hasRackAnswer?.(questionario) ?? Array.isArray(questionario.racks);
+            if (!rackAnswer) {
+                window.showToast('warning', 'Informe os racks (modelo e quantidade) ou marque “Não há racks na loja”.');
+                const rackSection = e.target.querySelector('[data-rack-section]');
+                rackSection?.scrollIntoView({ block: 'nearest' });
+                rackSection?.querySelector('[data-no-racks]')?.focus({ preventScroll: true });
+                return;
+            }
             if (!window.PrimeCheckoutSurvey.valid(questionario)) {
                 window.showToast('warning', 'Responda às perguntas 1 a 10 para finalizar o checkout.');
                 e.target.querySelector('[name="oportunidades_checkout"]:not(:checked)')?.focus();

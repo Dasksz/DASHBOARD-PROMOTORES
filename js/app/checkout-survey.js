@@ -40,6 +40,7 @@
             r.quantidade >= 1 && r.quantidade <= 999
         )
     );
+    const hasRackAnswer = q => Array.isArray(q?.racks) && validRacks(q.racks);
     function refreshRackControls(section) {
         const none = section.querySelector('[data-no-racks]').checked;
         const fields = section.querySelector('[data-rack-fields]');
@@ -66,8 +67,8 @@
             tipo.closest('label').hidden = !isOther;
             tipo.disabled = !isOther;
             tipo.required = isOther;
-            model.required = Boolean(qty.value);
-            qty.required = Boolean(model.value);
+            model.required = true;
+            qty.required = true;
         };
         if (rack) {
             model.value = rackModels.includes(rack.tipo) ? rack.tipo : otherRack;
@@ -149,8 +150,8 @@
             <section class="checkout-section" data-rack-section aria-label="Racks no cliente">
                 <h4 class="checkout-section-label">03 / Racks no cliente</h4>
                 <div class="checkout-question">
-                    <p class="checkout-label">${labelText(12, 'Racks no cliente <span class="checkout-optional">(opcional)</span>')}</p>
-                    <p class="checkout-help">Informe o tipo e quantos racks desse tipo existem na loja.</p>
+                    <p class="checkout-label">${labelText(12, 'Racks no cliente (obrigatório)')}</p>
+                    <p class="checkout-help">Informe o modelo e a quantidade de cada rack ou marque a opção abaixo se não houver racks.</p>
                     <label class="checkout-choice"><input type="checkbox" data-no-racks><span>Não há racks na loja</span></label>
                     <div data-rack-fields>
                         <div data-rack-rows></div>
@@ -187,12 +188,11 @@
         if (rackSection?.querySelector('[data-no-racks]').checked) {
             questionario.racks = [];
         } else if (rackSection) {
-            const racks = [...rackSection.querySelectorAll('[data-rack-row]')].flatMap(row => {
+            const racks = [...rackSection.querySelectorAll('[data-rack-row]')].map(row => {
                 const model = row.querySelector('[data-rack-model]').value;
                 const tipo = model === otherRack ? row.querySelector('[data-rack-type]').value.trim() : model;
                 const input = row.querySelector('[data-rack-qty]');
-                if (!tipo && !input.value && !input.validity.badInput) return [];
-                return [{ tipo, quantidade: /^[1-9]\d{0,2}$/.test(input.value) ? Number(input.value) : null }];
+                return { tipo, quantidade: /^[1-9]\d{0,2}$/.test(input.value) ? Number(input.value) : null };
             });
             if (racks.length) questionario.racks = racks;
         }
@@ -219,5 +219,5 @@
         }), ['Oportunidades', q.oportunidades.map(key => options[key]).join('; ')],
             ...(q.racks ? [['Racks', q.racks.length ? q.racks.map(r => r.tipo + ' × ' + r.quantidade).join('; ') : 'Não há racks']] : [])];
     }
-    root.PrimeCheckoutSurvey = { valid, render, read, fill, summary, showPhotoWarning, hidePhotoWarning };
+    root.PrimeCheckoutSurvey = { valid, hasRackAnswer, render, read, fill, summary, showPhotoWarning, hidePhotoWarning };
 })(window);
