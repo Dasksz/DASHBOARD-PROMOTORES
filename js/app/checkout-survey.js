@@ -29,10 +29,74 @@
     const validScore = (v) => ([1, 2, 3, 4, 5].includes(v) || Object.hasOwn(exceptions, v));
     const validSelection = (v) => Array.isArray(v) && v.length > 0 && new Set(v).size === v.length &&
         v.every(key => typeof key === 'string' && Object.hasOwn(options, key)) && (!v.includes('nenhuma') || v.length === 1);
+    const maxRackTypes = 24;
+    const rackModels = ["4C Aramado","5C","6C","7C - G","7C - M","7C - P","8C","Checkout Torre Dupla","Checkout Ultra","Ciranda Torcida","Ilha Quadrada","Lego 4C","Lego 4C Smart","Mini Lego","Modular Torcida","Rack de Amendoim"];
+    const otherRack = '__outro__';
+    const maxRackName = 60;
+    const validRacks = racks => racks === undefined || (
+        Array.isArray(racks) && racks.length <= maxRackTypes && racks.every(r =>
+            r && typeof r.tipo === 'string' && r.tipo.trim().length > 0 &&
+            r.tipo.length <= maxRackName && Number.isInteger(r.quantidade) &&
+            r.quantidade >= 1 && r.quantidade <= 999
+        )
+    );
+    function refreshRackControls(section) {
+        const none = section.querySelector('[data-no-racks]').checked;
+        const fields = section.querySelector('[data-rack-fields]');
+        fields.hidden = none;
+        section.querySelector('[data-add-rack]').disabled =
+            section.querySelectorAll('[data-rack-row]').length >= maxRackTypes;
+        for (const input of fields.querySelectorAll('input,select')) input.disabled = none || (input.matches('[data-rack-type]') && input.closest('label').hidden);
+    }
+    function addRackRow(section, rack, focus = false) {
+        if (section.querySelectorAll('[data-rack-row]').length >= maxRackTypes) return;
+        const row = document.createElement('div');
+        row.dataset.rackRow = '';
+        row.style.cssText = 'display:flex;flex-wrap:wrap;align-items:end;gap:.55rem;margin:.7rem 0';
+        row.innerHTML = '<label style="flex:1 1 10rem;min-width:0"><span class="checkout-help">Modelo</span><select class="checkout-field" data-rack-model style="width:100%"><option value="">Selecione o modelo</option>' +
+            rackModels.map(model => '<option>' + model + '</option>').join('') + '<option value="__outro__">Outro</option></select></label>' +
+            '<label style="flex:0 0 6rem"><span class="checkout-help">Quantidade</span><input type="number" inputmode="numeric" class="checkout-field" data-rack-qty min="1" max="999" step="1" placeholder="Ex.: 2" style="width:100%"></label>' +
+            '<button type="button" class="checkout-field" aria-label="Remover este tipo de rack">Remover</button>' +
+            '<label data-rack-other-label style="flex:1 0 100%" hidden><span class="checkout-help">Nome do outro modelo</span><input type="text" class="checkout-field" data-rack-type maxlength="60" style="width:100%"></label>';
+        const model = row.querySelector('[data-rack-model]');
+        const tipo = row.querySelector('[data-rack-type]');
+        const qty = row.querySelector('[data-rack-qty]');
+        const validate = () => {
+            const isOther = model.value === otherRack;
+            tipo.closest('label').hidden = !isOther;
+            tipo.disabled = !isOther;
+            tipo.required = isOther;
+            model.required = Boolean(qty.value);
+            qty.required = Boolean(model.value);
+        };
+        if (rack) {
+            model.value = rackModels.includes(rack.tipo) ? rack.tipo : otherRack;
+            if (model.value === otherRack) tipo.value = rack.tipo;
+            qty.value = String(rack.quantidade);
+        }
+        row.addEventListener('input', validate);
+        row.addEventListener('change', validate);
+        row.querySelector('button').onclick = () => {
+            row.remove();
+            refreshRackControls(section);
+            section.querySelector('[data-add-rack]').focus();
+        };
+        section.querySelector('[data-rack-rows]').append(row);
+        validate();
+        refreshRackControls(section);
+        if (focus) model.focus();
+    }
     function valid(q) {
         return !!q && q.versao === 2 && questions.every(([key]) => validScore(q.notas?.[key])) &&
-            validSelection(q.oportunidades) && (q.descricao === undefined ||
+            validSelection(q.oportunidades) && validRacks(q.racks) && (q.descricao === undefined ||
                 (typeof q.descricao === 'string' && q.descricao.length <= maxDescription));
+    }
+    const rackResetBound = new WeakSet();
+    function clearRacks(section) {
+        if (!section) return;
+        section.querySelector('[data-rack-rows]').replaceChildren();
+        section.querySelector('[data-no-racks]').checked = false;
+        refreshRackControls(section);
     }
     const photoToastTimers = new WeakMap();
     function hidePhotoWarning(shell) {
@@ -81,7 +145,27 @@
                     <label for="${prefix}-descricao" class="checkout-label">${labelText(11, 'Descreva o que você viu <span class="checkout-optional">(opcional)</span>')}</label>
                     <textarea name="descricao_checkout" id="${prefix}-descricao" rows="2" maxlength="${maxDescription}" placeholder="Até ${maxDescription} caracteres" class="checkout-field checkout-description"></textarea>
                 </div>
+            </section>
+            <section class="checkout-section" data-rack-section aria-label="Racks no cliente">
+                <h4 class="checkout-section-label">03 / Racks no cliente</h4>
+                <div class="checkout-question">
+                    <p class="checkout-label">${labelText(12, 'Racks no cliente <span class="checkout-optional">(opcional)</span>')}</p>
+                    <p class="checkout-help">Informe o tipo e quantos racks desse tipo existem na loja.</p>
+                    <label class="checkout-choice"><input type="checkbox" data-no-racks><span>Não há racks na loja</span></label>
+                    <div data-rack-fields>
+                        <div data-rack-rows></div>
+                        <button type="button" class="checkout-field" data-add-rack style="width:auto;margin-top:.75rem">+ Adicionar tipo de rack</button>
+                    </div>
+                </div>
             </section>`;
+        const rackSection = container.querySelector('[data-rack-section]');
+        rackSection.querySelector('[data-add-rack]').onclick = () => addRackRow(rackSection, null, true);
+        rackSection.querySelector('[data-no-racks]').onchange = () => refreshRackControls(rackSection);
+        const form = container.closest('form');
+        if (form && !rackResetBound.has(container)) {
+            rackResetBound.add(container);
+            form.addEventListener('reset', () => clearRacks(container.querySelector('[data-rack-section]')));
+        }
         container.addEventListener('change', event => {
             const target = event.target;
             if (target.name !== 'oportunidades_checkout' || !target.checked) return;
@@ -99,20 +183,41 @@
         const questionario = { versao: 2, notas, oportunidades: data.getAll('oportunidades_checkout') };
         const descricao = (data.get('descricao_checkout') || '').trim();
         if (descricao) questionario.descricao = descricao;
+        const rackSection = form.querySelector('[data-rack-section]');
+        if (rackSection?.querySelector('[data-no-racks]').checked) {
+            questionario.racks = [];
+        } else if (rackSection) {
+            const racks = [...rackSection.querySelectorAll('[data-rack-row]')].flatMap(row => {
+                const model = row.querySelector('[data-rack-model]').value;
+                const tipo = model === otherRack ? row.querySelector('[data-rack-type]').value.trim() : model;
+                const input = row.querySelector('[data-rack-qty]');
+                if (!tipo && !input.value && !input.validity.badInput) return [];
+                return [{ tipo, quantidade: /^[1-9]\d{0,2}$/.test(input.value) ? Number(input.value) : null }];
+            });
+            if (racks.length) questionario.racks = racks;
+        }
         return questionario;
     }
     function fill(form, q) {
+        const rackSection = form.querySelector('[data-rack-section]');
+        clearRacks(rackSection);
         if (!valid(q)) return;
         for (const [key] of questions) form.elements.namedItem('nota_' + key).value = String(q.notas[key]);
         for (const box of form.querySelectorAll('[name="oportunidades_checkout"]')) box.checked = q.oportunidades.includes(box.value);
         form.elements.namedItem('descricao_checkout').value = q.descricao || '';
+        if (rackSection) {
+            rackSection.querySelector('[data-no-racks]').checked = q.racks?.length === 0;
+            for (const rack of q.racks || []) addRackRow(rackSection, rack);
+            refreshRackControls(rackSection);
+        }
     }
     function summary(q) {
         if (!valid(q)) return [];
         return [...questions.map(([key, label, , answers]) => {
             const score = q.notas[key];
             return [label, typeof score === 'number' ? `${score} · ${answers[score - 1]}` : exceptions[score]];
-        }), ['Oportunidades', q.oportunidades.map(key => options[key]).join('; ')]];
+        }), ['Oportunidades', q.oportunidades.map(key => options[key]).join('; ')],
+            ...(q.racks ? [['Racks', q.racks.length ? q.racks.map(r => r.tipo + ' × ' + r.quantidade).join('; ') : 'Não há racks']] : [])];
     }
     root.PrimeCheckoutSurvey = { valid, render, read, fill, summary, showPhotoWarning, hidePhotoWarning };
 })(window);
