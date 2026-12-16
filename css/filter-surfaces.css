@@ -1,0 +1,92 @@
+/* Navy filter surfaces shared across Promotores. Scope is visual only. */
+body[data-app="promotores"] {
+    --filter-panel-base: #101c31;
+    --filter-panel-bg: linear-gradient(148deg, #142844 0%, #0d1a30 72%);
+    --filter-field-bg: #101d34;
+    --filter-field-hover: #172b47;
+    --filter-menu-bg: #11223b;
+    --filter-border: #2a4463;
+    --filter-focus: #76b5ff;
+}
+
+body[data-app="promotores"] :is(.glass-filter-box, [data-filter-surface], #racks-filters, #feed-filters-panel) {
+    background-color: var(--filter-panel-base) !important;
+    background-image: var(--filter-panel-bg) !important;
+    border-color: var(--filter-border) !important;
+    color-scheme: dark;
+}
+
+/* Keep dropdowns opaque so table and chart text cannot show through. */
+body[data-app="promotores"] #content-wrapper :is(
+    [id*="filter"][id$="-dropdown"], [id$="-suggestions"], #wallet-promoter-dropdown,
+    #positivacao-city-dropdown, #coverage-date-picker-dropdown, #produtos-options-dropdown
+) {
+    background-color: var(--filter-menu-bg) !important;
+    background-image: none !important;
+    border-color: var(--filter-border) !important;
+    color-scheme: dark;
+}
+
+body[data-app="promotores"] #content-wrapper :where(
+    :is(.glass-filter-box, [data-filter-surface], #feed-filters-panel, #racks-filters) :is(
+        select, input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="range"]):not([type="file"])
+    ),
+    input[id*="-filter"]:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="range"]):not([type="file"]),
+    select[id*="-filter"], button[id$="-filter-btn"]:not([aria-pressed="true"]),
+    #wallet-promoter-select-btn, #produtos-options-btn, #lp-pdv-city, #feed-date-filter,
+    #positivacao-last-purchase-start, #positivacao-last-purchase-end, #clientes-search, #produtos-search, [data-cc-search]
+) {
+    background-color: var(--filter-field-bg) !important;
+    border-color: var(--filter-border) !important;
+    color: #eaf2ff !important;
+    color-scheme: dark;
+}
+body[data-app="promotores"] #content-wrapper :where(
+    button[id$="-filter-btn"]:not([aria-pressed="true"]), #wallet-promoter-select-btn, #produtos-options-btn
+):hover {
+    background-color: var(--filter-field-hover) !important;
+}
+body[data-app="promotores"] #content-wrapper :where(
+    :is(.glass-filter-box, [data-filter-surface], #feed-filters-panel, #racks-filters) :is(
+        select, input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="range"]):not([type="file"])
+    ),
+    input[id*="-filter"]:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="range"]):not([type="file"]),
+    select[id*="-filter"], button[id$="-filter-btn"],
+    #wallet-promoter-select-btn, #produtos-options-btn, #lp-pdv-city, #feed-date-filter,
+    #positivacao-last-purchase-start, #positivacao-last-purchase-end, #clientes-search, #produtos-search, [data-cc-search]
+):focus-visible {
+    border-color: var(--filter-focus) !important;
+    outline: 2px solid var(--filter-focus) !important;
+    outline-offset: 1px !important;
+    box-shadow: none !important;
+}
+
+body[data-app="promotores"] #content-wrapper :where(
+    :is(.glass-filter-box, [data-filter-surface], #feed-filters-panel, #racks-filters) select, select[id*="-filter"], #lp-pdv-city
+) option {
+    background-color: var(--filter-menu-bg);
+    color: #eaf2ff;
+}
+
+body[data-app="promotores"] #floating-filters-toggle {
+    background-color: var(--filter-field-bg) !important;
+    border-color: var(--filter-border) !important;
+}
+body[data-app="promotores"] #floating-filters-toggle:hover {
+    background-color: var(--filter-field-hover) !important;
+}
+
+/* Flatpickr calendar used by the date filters. */
+body[data-app="promotores"] .flatpickr-calendar,
+body[data-app="promotores"] .flatpickr-calendar :is(.flatpickr-months, .flatpickr-month, .flatpickr-weekdays, span.flatpickr-weekday) {
+    background: var(--filter-menu-bg) !important;
+    color: #eaf2ff !important;
+}
+body[data-app="promotores"] .flatpickr-calendar {
+    color-scheme: dark;
+    box-shadow: 0 0 0 1px var(--filter-border), 0 12px 28px #030a17a6 !important;
+}
+body[data-app="promotores"] .flatpickr-calendar .flatpickr-day:not(.selected):not(.startRange):not(.endRange):not(.flatpickr-disabled):hover {
+    background: var(--filter-field-hover) !important;
+    border-color: var(--filter-border) !important;
+}
