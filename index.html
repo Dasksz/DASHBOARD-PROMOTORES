@@ -239,6 +239,29 @@
       #racks-rankings .rack-ranking__status { margin:.9rem 0 0; color:#aebfd4; font-size:.82rem; }
       @media (max-width: 680px) { #racks-rankings { grid-template-columns:minmax(0,1fr); } }
     </style>
+    <style id="racks-clients-style">
+      #racks-clients { min-width:0; margin-top:1rem; padding:1.15rem 1.25rem; border:1px solid #304b71; border-radius:1rem;
+        background:radial-gradient(ellipse at 100% 0%,#193456,transparent 65%),linear-gradient(155deg,#122037,#0b1427 74%);
+        box-shadow:0 8px 24px #030b1840; }
+      #racks-clients [hidden] { display:none!important; }
+      #racks-clients h2 { color:#f1f7ff; font-size:1.125rem; font-weight:750; margin:0; }
+      #racks-clients .rack-clients__note { color:#aebfd4; font-size:.82rem; margin:.35rem 0 0; }
+      #racks-clients .rack-clients__wrap { overflow:auto; margin-top:.9rem; border:1px solid #294161; border-radius:.75rem; scrollbar-width:thin; scrollbar-color:#417bad #142641; }
+      #racks-clients table { width:100%; min-width:49rem; border-collapse:collapse; text-align:left; font-size:.85rem; }
+      #racks-clients th { color:#bad6f5; background:#152a45; font-weight:700; }
+      #racks-clients td { color:#edf5ff; vertical-align:top; }
+      #racks-clients :is(td,th) { padding:.7rem .75rem; border-bottom:1px solid #294161; }
+      #racks-clients tbody tr:nth-child(even) { background:#15263c; }
+      #racks-clients .rack-clients__money { text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
+      #racks-clients td.rack-clients__money { color:#c5edff; }
+      #racks-clients .rack-clients__code { display:block; color:#aebfd4; margin-top:.1rem; font-size:.75rem; }
+      #racks-clients .rack-clients__models { display:flex; flex-wrap:wrap; gap:.35rem; min-width:12rem; }
+      #racks-clients .rack-clients__chip { color:#d7efff; background:#183350; border:1px solid #345c85; border-radius:.5rem; padding:.2rem .4rem; overflow-wrap:anywhere; }
+      #racks-clients .rack-clients__pagination { display:flex; justify-content:flex-end; gap:.65rem; align-items:center; flex-wrap:wrap; margin-top:.75rem; }
+      #racks-clients .rack-clients__pagination button { padding:.4rem .65rem; border-radius:.55rem; color:#def2ff; background:#142d49; border:1px solid #365b85; }
+      #racks-clients .rack-clients__pagination button:disabled { opacity:.45; }
+      #racks-clients :is(button,.rack-clients__wrap):focus-visible { outline:2px solid #76b5ff; outline-offset:2px; }
+    </style>
 </head>
 <body data-app="promotores" class="text-slate-300 antialiased overflow-x-hidden">
 <button id="promoter-test-mode-badge" type="button" class="hidden fixed z-[90] bottom-3 left-3 max-w-[85vw] rounded-lg border border-blue-400/40 bg-slate-950 px-3 py-2 text-xs font-semibold text-blue-200 shadow-lg" aria-label="Perfil de teste ativo. Voltar ao perfil principal.">Perfil de teste · voltar ao principal</button>
@@ -1079,6 +1102,22 @@
                     <p id="racks-ranking-city-status" class="rack-ranking__status" aria-live="polite">Carregando ranking…</p>
                     <ol id="racks-ranking-city-list" class="rack-ranking__list" aria-labelledby="racks-ranking-city-title" tabindex="0" hidden></ol>
                 </article>
+            </section>
+            <section id="racks-clients" aria-labelledby="racks-clients-title">
+                <h2 id="racks-clients-title">Clientes auditados</h2>
+                <p id="racks-clients-period" class="rack-clients__note">Média mensal dos últimos três meses fechados. Faturamento líquido, sem bonificações.</p>
+                <p id="racks-clients-status" class="rack-clients__note" aria-live="polite">Carregando clientes auditados…</p>
+                <div id="racks-clients-wrap" class="rack-clients__wrap" tabindex="0" role="region" aria-label="Tabela de clientes auditados; deslize para ver todas as colunas" hidden>
+                    <table aria-labelledby="racks-clients-title">
+                        <thead><tr><th scope="col">Cliente</th><th scope="col" class="rack-clients__money">Média mensal de compra</th><th scope="col" class="rack-clients__money">Faturado no mês</th><th scope="col">Promotor responsável</th><th scope="col">Racks por modelo</th></tr></thead>
+                        <tbody id="racks-clients-rows"></tbody>
+                    </table>
+                </div>
+                <nav id="racks-clients-pages" class="rack-clients__pagination" aria-label="Páginas dos clientes auditados" hidden>
+                    <button type="button" id="racks-clients-prev">Anterior</button>
+                    <span id="racks-clients-range" class="rack-clients__note" aria-live="polite"></span>
+                    <button type="button" id="racks-clients-next">Próxima</button>
+                </nav>
             </section>
         </div>
     </section>
@@ -4960,7 +4999,7 @@
 <script src="js/app/catalog-visibility.js?v=20261028" defer></script>
 <script src="js/app/checkout-survey.js?v=20261216-racks-visible" defer></script>
 <script src="js/app/promoter-test-panel.js?v=20261215-full" defer></script>
-<script src="js/app/racks-filters.js?v=20261216-rankings" defer></script>
+<script src="js/app/racks-filters.js?v=20261216-audited-clients" defer></script>
 <script src="js/init.js?v=20261215-test-panel" defer></script>
 
 <script>

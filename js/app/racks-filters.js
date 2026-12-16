@@ -171,6 +171,72 @@
         rankLoading = loading;
         rankKinds.forEach(renderRanking);
     }
+    const clientMoney = new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'});
+    const clientMonth = new Intl.DateTimeFormat('pt-BR',{month:'short',year:'numeric',timeZone:'UTC'});
+    const clientRowsPerPage = 20;
+    let clientAudits = null, clientPage = 0, clientLoading = true, clientRenderKey;
+    function reportMonth(key) {
+        return typeof key === 'string' && /^\d{4}-\d{2}$/.test(key) ? clientMonth.format(new Date(key + '-01T00:00:00Z')).replace('. de ','/').replace(' de ','/') : '';
+    }
+    function displayClientAudits(data, loading=false) {
+        clientAudits = data;
+        clientLoading = loading;
+        renderClientAudits();
+    }
+    function renderClientAudits() {
+        const get = name => document.getElementById('racks-clients-'+name);
+        const body=get('rows'),wrap=get('wrap'),status=get('status'),note=get('period'),pages=get('pages');
+        if (!body || !wrap || !status || !note || !pages) return;
+        const rows=Array.isArray(clientAudits?.rows) ? clientAudits.rows : [];
+        clientPage=Math.max(0,Math.min(clientPage,Math.ceil(rows.length/clientRowsPerPage)-1));
+        const start=clientPage*clientRowsPerPage;
+        const shown=rows.slice(start,start+clientRowsPerPage);
+        const period=reportMonth(clientAudits?.month);
+        const from=reportMonth(clientAudits?.average_from);
+        const to=reportMonth(clientAudits?.average_to);
+        note.textContent=period && from && to ?
+            'Média mensal: '+from+' a '+to+'. Faturado no mês: '+period+'. Valores líquidos de devoluções, sem bonificações.' :
+            'Média mensal dos últimos três meses fechados. Faturamento líquido, sem bonificações.';
+        if (clientAudits && (!clientAudits.month_available || !clientAudits.average_available)) {
+            note.textContent+=' “—” indica que a base do período ainda não está completa.';
+        }
+        const msg=clientLoading ? 'Carregando clientes auditados…' : !clientAudits ?
+            'Não foi possível consultar os clientes auditados.' : !rows.length ? 'Nenhum cliente auditado neste recorte.' :
+            fmt.format(rows.length)+(rows.length===1 ? ' cliente auditado' : ' clientes auditados');
+        if(status.textContent!==msg) status.textContent=msg;
+        wrap.hidden=!rows.length;
+        pages.hidden=rows.length<=clientRowsPerPage;
+        get('prev').disabled=clientPage===0;
+        get('next').disabled=start+clientRowsPerPage>=rows.length;
+        const range=fmt.format(start+1)+'–'+fmt.format(start+shown.length)+' de '+fmt.format(rows.length);
+        if (rows.length && get('range').textContent!==range) get('range').textContent=range;
+        const key=JSON.stringify([clientPage,shown]);
+        if (clientRenderKey===key) return;
+        clientRenderKey=key;
+        body.replaceChildren(...shown.map(item=>{
+            const row=document.createElement('tr');
+            function cell(value,style='') {
+                const td=document.createElement('td');
+                if(style)td.className=style;
+                td.textContent=value;
+                row.append(td);
+                return td;
+            }
+            const client=cell(item.name || item.code);
+            const code=document.createElement('small');code.className='rack-clients__code';code.textContent='Cód. '+item.code;client.append(code);
+            for (const amount of [item.purchase_average,item.month_revenue]) cell(Number.isFinite(amount)?clientMoney.format(amount):'—','rack-clients__money');
+            cell(item.promoter || 'Não identificado');
+            const rackCell=cell('');
+            if (Array.isArray(item.racks) && item.racks.length) {
+                const list=document.createElement('div');list.className='rack-clients__models';
+                for (const model of item.racks) {
+                    const tag=document.createElement('span');tag.className='rack-clients__chip';tag.textContent=model.model+' × '+fmt.format(model.quantity);list.append(tag);
+                }
+                rackCell.append(list);
+            } else rackCell.textContent='Sem racks';
+            return row;
+        }));
+    }
     function display(result, filters) {
         const bar = document.getElementById('racks-audit-progress');
         const percent = document.getElementById('racks-audit-progress-percent');
@@ -182,6 +248,7 @@
             displayKpis(null);
             displayChart(null,filters);
             displayRankings(null);
+            displayClientAudits(null);
             percent.textContent = '—';
             detail.textContent = result?.authorized === false ? 'Sem acesso a uma carteira de promotores.' : 'Não foi possível atualizar a auditoria.';
             bar.removeAttribute('aria-valuenow');
@@ -192,6 +259,7 @@
         displayKpis(result.rack_summary,filters);
         displayChart(result.rack_summary,filters);
         displayRankings(result.rack_summary?.rankings);
+        displayClientAudits(result.client_audits);
         const ratio = result.total ? result.audited / result.total : 0;
         const label = formatPct.format(ratio);
         percent.textContent = label;
@@ -214,6 +282,8 @@
             displayKpis(null);
             displayChart(null,{},true);
             displayRankings(null,true);
+            clientPage=0;
+            displayClientAudits(null,true);
             document.getElementById('racks-audit-progress-percent').textContent = '…';
             document.getElementById('racks-audit-progress-detail').textContent = 'Atualizando…';
         }
@@ -251,6 +321,8 @@
         const previous = state.get(el);
         const request = previous?.request || {seq:0, timer:null};
         if (!previous) {
+            document.getElementById('racks-clients-prev')?.addEventListener('click', () => { clientPage--; renderClientAudits(); });
+            document.getElementById('racks-clients-next')?.addEventListener('click', () => { clientPage++; renderClientAudits(); });
             for (const kind of rankKinds) document.getElementById('racks-ranking-'+kind+'-sort')?.addEventListener('click', () => {
                 rankAscending[kind] = !rankAscending[kind];
                 renderRanking(kind);
