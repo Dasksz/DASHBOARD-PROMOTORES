@@ -5617,7 +5617,7 @@
             return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
         }
 
-        function getMetaRealizadoFilteredData() {
+        function getMetaRealizadoFilteredData(promotorCode = null) {
             const { clients: periodClientGoals, sellers: periodSellerGoals } = getMetaRealizadoGoalMaps();
             const periodSource = getMetaRealizadoPeriodSource();
             const periodDate = getMetaRealizadoPeriodDate();
@@ -5717,6 +5717,11 @@
             for (let i = 0; i < baseClients.length; i++) {
                 const c = baseClients[i];
                 const rca1 = String(c.rca1 || '').trim();
+                if (promotorCode !== null) {
+                    const code = normalizeKey(String(c['Código'] || c.codigo_cliente));
+                    const assigned = optimizedData.clientHierarchyMap?.get(code)?.promotor?.code;
+                    if (String(assigned ?? '').trim() !== promotorCode) continue;
+                }
 
                 // Active logic
                 const isAmericanas = c.isAmericanas !== undefined ? c.isAmericanas : (c.isAmericanas = (c.razaoSocial || '').toUpperCase().includes('AMERICANAS'));
@@ -5805,7 +5810,7 @@
 
             // Skip applying manual seller goals entirely when looking at specific promotors
             // The goal of a promotor should only be the sum of their assigned clients.
-            const isHierarchyFiltered = (hierarchyState['meta-realizado'] && (hierarchyState['meta-realizado'].coords.size > 0 || hierarchyState['meta-realizado'].cocoords.size > 0 || hierarchyState['meta-realizado'].promotors.size > 0));
+            const isHierarchyFiltered = promotorCode !== null || (hierarchyState['meta-realizado'] && (hierarchyState['meta-realizado'].coords.size > 0 || hierarchyState['meta-realizado'].cocoords.size > 0 || hierarchyState['meta-realizado'].promotors.size > 0));
             if (adminViewMode !== 'promotor' && !isHierarchyFiltered) {
 
                 // --- FIX: Ensure all sellers with Manual Targets are present in goalsBySeller ---
@@ -6514,47 +6519,7 @@
             updateMetaRealizadoView();
         }
 
-        async function updateMetaRealizadoView() {
-            const request = ++metaRealizadoRenderRequest;
-            const month = selectedMetaRealizadoMonth;
-            metaRealizadoDataForExport = { sellers: [], clients: [], weeks: [], month };
-            const status = document.getElementById('meta-realizado-period-status');
-            const results = document.getElementById('meta-realizado-results');
-            if (status) status.textContent = 'Carregando o período selecionado...';
-            if (results) results.classList.add('hidden');
-            try {
-                const [, salesMonths] = await Promise.all([loadMetaRealizadoMonthGoals(month), loadMetaRealizadoSalesMonths()]);
-                if (request !== metaRealizadoRenderRequest || month !== selectedMetaRealizadoMonth) return;
-                if (!salesMonths.has(month)) {
-                    metaRealizadoDataForExport = { sellers: [], clients: [], weeks: [], month, unavailable: true };
-                    const monthLabel = getMetaRealizadoPeriodDate().toLocaleDateString('pt-BR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
-                    if (status) status.textContent = `Não há base de vendas de ${monthLabel} carregada no mês atual nem no histórico. Confira o trimestre importado e envie o arquivo que contenha esse mês. Os resultados e as exportações ficam indisponíveis até a carga correta.`;
-                    return;
-                }
-            } catch (error) {
-                if (request !== metaRealizadoRenderRequest) return;
-                if (status) status.textContent = 'Não foi possível carregar os dados deste mês. Selecione o mês novamente para tentar.';
-                markDirty('metaRealizado');
-                console.error('Erro ao carregar o período de Meta vs Realizado:', error);
-                return;
-            }
-            if (request !== metaRealizadoRenderRequest || month !== selectedMetaRealizadoMonth) return;
-            const periodDate = getMetaRealizadoPeriodDate();
-            const periodSource = getMetaRealizadoPeriodSource();
-            const monthLabel = periodDate.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
-            const periodGoals = getMetaRealizadoGoalMaps();
-            if (status) status.textContent = monthLabel + (periodGoals.saved ? ' • Metas salvas do mês.' : month === lastSaleDate.toISOString().slice(0, 7) && month === new Date().toISOString().slice(0, 7) ? ' • Metas calculadas/editadas do mês atual.' : ' • Sem metas comerciais salvas para este mês.');
-
-            // 1. Get Data
-            const { goalsBySeller, salesBySeller, weeks } = getMetaRealizadoFilteredData();
-
-            // Re-calculate Total Working Days
-            let totalWorkingDays = 0;
-            for (let i = 0; i < weeks.length; i++) {
-                totalWorkingDays += weeks[i].workingDays;
-            }
-            if (totalWorkingDays === 0) totalWorkingDays = 1;
-
+        function buildMetaRealizadoSellerRows(goalsBySeller, salesBySeller, weeks) {
             // 2. Combine Data for Rendering (Sellers)
             const allSellers = new Set(goalsBySeller.keys());
             for (const seller of salesBySeller.keys()) {
@@ -6617,6 +6582,51 @@
 
             // Sort by Meta Total Descending
             rowData.sort((a, b) => b.metaTotal - a.metaTotal);
+            return rowData;
+        }
+
+        async function updateMetaRealizadoView() {
+            const request = ++metaRealizadoRenderRequest;
+            const month = selectedMetaRealizadoMonth;
+            metaRealizadoDataForExport = { sellers: [], clients: [], weeks: [], month };
+            const status = document.getElementById('meta-realizado-period-status');
+            const results = document.getElementById('meta-realizado-results');
+            if (status) status.textContent = 'Carregando o período selecionado...';
+            if (results) results.classList.add('hidden');
+            try {
+                const [, salesMonths] = await Promise.all([loadMetaRealizadoMonthGoals(month), loadMetaRealizadoSalesMonths()]);
+                if (request !== metaRealizadoRenderRequest || month !== selectedMetaRealizadoMonth) return;
+                if (!salesMonths.has(month)) {
+                    metaRealizadoDataForExport = { sellers: [], clients: [], weeks: [], month, unavailable: true };
+                    const monthLabel = getMetaRealizadoPeriodDate().toLocaleDateString('pt-BR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+                    if (status) status.textContent = `Não há base de vendas de ${monthLabel} carregada no mês atual nem no histórico. Confira o trimestre importado e envie o arquivo que contenha esse mês. Os resultados e as exportações ficam indisponíveis até a carga correta.`;
+                    return;
+                }
+            } catch (error) {
+                if (request !== metaRealizadoRenderRequest) return;
+                if (status) status.textContent = 'Não foi possível carregar os dados deste mês. Selecione o mês novamente para tentar.';
+                markDirty('metaRealizado');
+                console.error('Erro ao carregar o período de Meta vs Realizado:', error);
+                return;
+            }
+            if (request !== metaRealizadoRenderRequest || month !== selectedMetaRealizadoMonth) return;
+            const periodDate = getMetaRealizadoPeriodDate();
+            const periodSource = getMetaRealizadoPeriodSource();
+            const monthLabel = periodDate.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+            const periodGoals = getMetaRealizadoGoalMaps();
+            if (status) status.textContent = monthLabel + (periodGoals.saved ? ' • Metas salvas do mês.' : month === lastSaleDate.toISOString().slice(0, 7) && month === new Date().toISOString().slice(0, 7) ? ' • Metas calculadas/editadas do mês atual.' : ' • Sem metas comerciais salvas para este mês.');
+
+            // 1. Get Data
+            const { goalsBySeller, salesBySeller, weeks } = getMetaRealizadoFilteredData();
+
+            // Re-calculate Total Working Days
+            let totalWorkingDays = 0;
+            for (let i = 0; i < weeks.length; i++) {
+                totalWorkingDays += weeks[i].workingDays;
+            }
+            if (totalWorkingDays === 0) totalWorkingDays = 1;
+
+            const rowData = buildMetaRealizadoSellerRows(goalsBySeller, salesBySeller, weeks);
 
             // 3. Render Sellers Table & Chart
             renderMetaRealizadoTable(rowData, weeks, totalWorkingDays);
@@ -7181,6 +7191,7 @@
                     cidade: data.clientObj.cidade || 'N/A',
                     vendedor: vendorName,
                     promotor: optimizedData.clientHierarchyMap?.get(codCli)?.promotor?.name || 'Não informado',
+                    promotorCode: String(optimizedData.clientHierarchyMap?.get(codCli)?.promotor?.code ?? '').trim(),
                     supplierSales: getMetaRealizadoClientSupplierSales(data.salesBySupplier),
                     supplierGoals: getMetaRealizadoClientSupplierGoals(periodClientGoals.get(codCli), goalKeys, isVolume),
                     metaTotal: data.goal,
@@ -20737,19 +20748,97 @@ const supervisorGroups = new Map();
                 : [];
         }
 
+        let metaRealizadoPDFExporting = false;
+
         async function exportMetaRealizadoPDF() {
-            const metaRealizadoDataForExport = getMetaRealizadoExportSnapshot();
-            if (!metaRealizadoDataForExport) return;
-            if (!metaRealizadoDataForExport.sellers.length && !metaRealizadoDataForExport.clients.length) {
+            if (metaRealizadoPDFExporting) return;
+            const snapshot = getMetaRealizadoExportSnapshot();
+            if (!snapshot) return;
+            if (!snapshot.sellers.length && !snapshot.clients.length) {
                 window.showToast('warning', 'Aguarde a atualização ou selecione filtros com dados para exportar.');
                 return;
             }
+
+            const groups = new Map();
+            const explicitCodes = hierarchyState['meta-realizado']?.promotors;
+            const explicitCode = explicitCodes?.size === 1
+                ? String(explicitCodes.values().next().value).trim() : '';
+            if (!explicitCode) {
+                for (const row of snapshot.clients) {
+                    if (!row.promotorCode) continue;
+                    if (!groups.has(row.promotorCode)) {
+                        groups.set(row.promotorCode, { name: row.promotor || row.promotorCode, clients: [] });
+                    }
+                    groups.get(row.promotorCode).clients.push(row);
+                }
+            }
+            const stamp = new Date().toISOString().slice(0, 10);
+            const safeName = value => String(value).normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+                .toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'geral';
+            const filename = name => `meta_vs_realizado_${safeName(name)}_${stamp}.pdf`;
+            const originalSnapshot = metaRealizadoDataForExport;
+            const scoped = (code, group) => {
+                const summary = snapshot.clientMode ? null : getMetaRealizadoFilteredData(code);
+                return buildMetaRealizadoPDF({
+                    ...snapshot,
+                    clients: group.clients,
+                    sellers: summary ? buildMetaRealizadoSellerRows(summary.goalsBySeller, summary.salesBySeller, summary.weeks) : []
+                }, group.name);
+            };
+
+            metaRealizadoPDFExporting = true;
+            try {
+                if (!groups.size) {
+                    const explicitName = explicitCode
+                        ? optimizedData.promotorMap.get(explicitCode) || explicitCode : '';
+                    const seller = selectedMetaRealizadoVendedores.size === 1
+                        ? selectedMetaRealizadoVendedores.values().next().value : 'geral';
+                    buildMetaRealizadoPDF(snapshot, explicitName).save(filename(explicitName || (seller === 'Todos' ? 'geral' : seller)));
+                    return;
+                }
+                if (groups.size === 1) {
+                    const [code, group] = groups.entries().next().value;
+                    scoped(code, group).save(filename(group.name));
+                    return;
+                }
+
+                if (!window.JSZip) throw new Error('Biblioteca ZIP não carregada.');
+                const zip = new window.JSZip();
+                const usedNames = new Set();
+                for (const [code, group] of groups) {
+                    let file = filename(group.name);
+                    for (let i = 2; usedNames.has(file); i++) file = filename(`${group.name}_${i}`);
+                    usedNames.add(file);
+                    zip.file(file, scoped(code, group).output('arraybuffer'));
+                    // Keep the interface responsive while preparing multiple PDFs.
+                    await new Promise(resolve => setTimeout(resolve, 0));
+                    if (metaRealizadoDataForExport !== originalSnapshot) return;
+                }
+                const archive = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
+                if (metaRealizadoDataForExport !== originalSnapshot) return;
+                const url = URL.createObjectURL(archive);
+                const anchor = document.createElement('a');
+                anchor.href = url;
+                anchor.download = `meta_vs_realizado_por_promotor_${snapshot.month}.zip`;
+                document.body.appendChild(anchor);
+                anchor.click();
+                anchor.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 60000);
+            } catch (error) {
+                console.error('Falha ao exportar Meta vs Realizado:', error);
+                window.showToast('error', 'Não foi possível gerar a exportação. Tente novamente.');
+            } finally {
+                metaRealizadoPDFExporting = false;
+            }
+        }
+
+        function buildMetaRealizadoPDF(metaRealizadoDataForExport, scopedPromotor = '') {
             const { jsPDF } = window.jspdf;
             const doc = new jsPDF('landscape');
 
             const coord = document.getElementById('meta-realizado-coord-filter-text') ? document.getElementById('meta-realizado-coord-filter-text').textContent : 'N/A';
             const cocoord = document.getElementById('meta-realizado-cocoord-filter-text') ? document.getElementById('meta-realizado-cocoord-filter-text').textContent : 'N/A';
-            const promotor = document.getElementById('meta-realizado-promotor-filter-text') ? document.getElementById('meta-realizado-promotor-filter-text').textContent : 'N/A';
+            const promotor = scopedPromotor || (document.getElementById('meta-realizado-promotor-filter-text') ? document.getElementById('meta-realizado-promotor-filter-text').textContent : 'N/A');
             const supplier = document.getElementById('meta-realizado-supplier-filter-text') ? document.getElementById('meta-realizado-supplier-filter-text').textContent : 'N/A';
             const pasta = currentMetaRealizadoPasta;
             const generationDate = new Date().toLocaleString('pt-BR');
@@ -20891,16 +20980,7 @@ const supervisorGroups = new Map();
                 doc.text(`Página ${i} de ${pageCount}`, doc.internal.pageSize.width / 2, doc.internal.pageSize.height - 10, { align: 'center' });
             }
 
-            let fileNameParam = 'geral';
-            if (hierarchyState['meta-realizado'] && hierarchyState['meta-realizado'].promotors.size === 1) {
-                const pCode = hierarchyState['meta-realizado'].promotors.values().next().value;
-                fileNameParam = (typeof optimizedData !== 'undefined' && optimizedData.promotorMap) ? (optimizedData.promotorMap.get(pCode) || pCode) : pCode;
-            } else if (typeof selectedMetaRealizadoVendedores !== 'undefined' && selectedMetaRealizadoVendedores.size === 1) {
-                const sName = selectedMetaRealizadoVendedores.values().next().value;
-                fileNameParam = sName !== 'Todos' ? sName : 'geral';
-            }
-            const safeFileNameParam = fileNameParam.replace(/[^a-z0-9]/gi, '_').toLowerCase();
-            doc.save(`meta_vs_realizado_${safeFileNameParam}_${new Date().toISOString().slice(0,10)}.pdf`);
+            return doc;
         }
 
             function renderAiFullPage(data) {
