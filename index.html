@@ -246,9 +246,9 @@
       #racks-clients [hidden] { display:none!important; }
       #racks-clients h2 { color:#f1f7ff; font-size:1.125rem; font-weight:750; margin:0; }
       #racks-clients .rack-clients__note { color:#aebfd4; font-size:.82rem; margin:.35rem 0 0; }
-      #racks-clients .rack-clients__wrap { overflow:auto; margin-top:.9rem; border:1px solid #294161; border-radius:.75rem; scrollbar-width:thin; scrollbar-color:#417bad #142641; }
+      #racks-clients .rack-clients__wrap { overflow:auto; max-height:min(32rem,65vh); margin-top:.9rem; border:1px solid #294161; border-radius:.75rem; scrollbar-width:thin; scrollbar-color:#417bad #142641; }
       #racks-clients table { width:100%; border-collapse:separate; border-spacing:0; text-align:left; font-size:.85rem; }
-      #racks-clients th { color:#bad6f5; background:#152a45; font-weight:700; }
+      #racks-clients thead th { position:sticky; top:0; z-index:2; color:#bad6f5; background:#152a45; font-weight:700; }
       #racks-clients td { color:#edf5ff; vertical-align:middle; }
       #racks-clients :is(td,th) { padding:.7rem .75rem; border-bottom:1px solid #294161; }
       #racks-clients tbody tr:nth-child(even) { background:#15263c; }
@@ -257,7 +257,7 @@
       #racks-clients .rack-clients__promoter { min-width:9rem; }
       #racks-clients .rack-clients__customer { position:sticky; left:0; z-index:1; min-width:11rem; max-width:15rem;
         background:#101d31; border-right:1px solid #304b71; overflow-wrap:anywhere; }
-      #racks-clients thead .rack-clients__customer { background:#152a45; z-index:2; }
+      #racks-clients thead .rack-clients__customer { background:#152a45; z-index:3; }
       #racks-clients tbody tr:nth-child(even) .rack-clients__customer { background:#15263c; }
       #racks-clients .rack-clients__code { display:block; color:#aebfd4; margin-top:.1rem; font-size:.75rem; }
       #racks-clients .rack-clients__model { min-width:6rem; max-width:8rem; text-align:center; overflow-wrap:anywhere; }
@@ -1115,13 +1115,13 @@
                 <h2 id="racks-clients-title">Clientes auditados</h2>
                 <p id="racks-clients-period" class="rack-clients__note">Média mensal dos últimos três meses fechados. Faturamento líquido, sem bonificações.</p>
                 <p id="racks-clients-status" class="rack-clients__note" aria-live="polite">Carregando clientes auditados…</p>
-                <div id="racks-clients-wrap" class="rack-clients__wrap" tabindex="0" role="region" aria-label="Tabela de clientes auditados; deslize para ver todas as colunas" hidden>
+                <div id="racks-clients-wrap" class="rack-clients__wrap" tabindex="0" role="region" aria-label="Tabela de clientes auditados; role para ver mais linhas e colunas" hidden>
                     <table aria-labelledby="racks-clients-title">
                         <thead><tr id="racks-clients-head"><th scope="col" class="rack-clients__customer">Cliente</th><th scope="col" class="rack-clients__money">Média mensal de compra</th><th scope="col" class="rack-clients__money">Faturado no mês</th><th scope="col" class="rack-clients__promoter">Promotor responsável</th></tr></thead>
                         <tbody id="racks-clients-rows"></tbody>
                     </table>
                 </div>
-                <p id="racks-clients-scroll-hint" class="rack-clients__hint" hidden>Role para o lado para ver todos os modelos de rack.</p>
+                <p id="racks-clients-scroll-hint" class="rack-clients__hint" hidden>Role dentro da tabela para ver mais clientes e modelos de rack.</p>
                 <nav id="racks-clients-pages" class="rack-clients__pagination" aria-label="Páginas dos clientes auditados" hidden>
                     <button type="button" id="racks-clients-prev">Anterior</button>
                     <span id="racks-clients-range" class="rack-clients__note" aria-live="polite"></span>
