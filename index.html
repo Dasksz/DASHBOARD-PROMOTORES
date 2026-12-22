@@ -217,6 +217,7 @@
       @media(max-width:540px){#racks-chart{--rack-col:4.4rem;--rack-plot-height:9rem;padding:.9rem;}#racks-chart .racks-chart__plot{grid-template-columns:1.8rem minmax(0,1fr);}}
     </style>
     <link rel="stylesheet" href="css/filter-surfaces.css?v=20261216">
+    <link rel="stylesheet" href="css/promoters-christmas.css?v=20261222">
     <style id="racks-rankings-style">
       #racks-rankings { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem; margin-top:1rem; }
       #racks-rankings [hidden] { display:none !important; }
@@ -597,6 +598,27 @@
 
 <!-- TOP NAVBAR (Replaces Sidebar) -->
 <nav id="top-navbar" class="glass-nav fixed top-0 w-full z-50 px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between hidden">
+    <div class="prom-xlights" aria-hidden="true">
+        <svg viewBox="0 0 1200 22" preserveAspectRatio="none" aria-hidden="true"><path d="M0 4 Q100 23 200 4 Q300 23 400 4 Q500 23 600 4 Q700 23 800 4 Q900 23 1000 4 Q1100 23 1200 4" fill="none" stroke="#6f91ae" stroke-width="1" vector-effect="non-scaling-stroke"/></svg>
+        <span class="prom-xbulb" style="--bx:2.7777777777777777%;--by:10px;--bulb:#63c7ff;--twinkle:3.50s;--phase:-0.00s"></span>
+        <span class="prom-xbulb" style="--bx:8.333333333333334%;--by:15px;--bulb:#ffd873;--twinkle:3.78s;--phase:-1.17s"></span>
+        <span class="prom-xbulb" style="--bx:13.88888888888889%;--by:10px;--bulb:#63c7ff;--twinkle:4.06s;--phase:-2.34s"></span>
+        <span class="prom-xbulb" style="--bx:19.444444444444443%;--by:10px;--bulb:#ffd873;--twinkle:4.34s;--phase:-3.51s"></span>
+        <span class="prom-xbulb" style="--bx:25%;--by:15px;--bulb:#63c7ff;--twinkle:4.62s;--phase:-4.68s"></span>
+        <span class="prom-xbulb" style="--bx:30.555555555555557%;--by:10px;--bulb:#ffd873;--twinkle:3.50s;--phase:-5.85s"></span>
+        <span class="prom-xbulb" style="--bx:36.111111111111114%;--by:10px;--bulb:#63c7ff;--twinkle:3.78s;--phase:-7.02s"></span>
+        <span class="prom-xbulb" style="--bx:41.666666666666664%;--by:15px;--bulb:#ffd873;--twinkle:4.06s;--phase:-8.19s"></span>
+        <span class="prom-xbulb" style="--bx:47.22222222222222%;--by:10px;--bulb:#63c7ff;--twinkle:4.34s;--phase:-9.36s"></span>
+        <span class="prom-xbulb" style="--bx:52.77777777777778%;--by:10px;--bulb:#ffd873;--twinkle:4.62s;--phase:-10.53s"></span>
+        <span class="prom-xbulb" style="--bx:58.333333333333336%;--by:15px;--bulb:#63c7ff;--twinkle:3.50s;--phase:-11.70s"></span>
+        <span class="prom-xbulb" style="--bx:63.888888888888886%;--by:10px;--bulb:#ffd873;--twinkle:3.78s;--phase:-12.87s"></span>
+        <span class="prom-xbulb" style="--bx:69.44444444444444%;--by:10px;--bulb:#63c7ff;--twinkle:4.06s;--phase:-14.04s"></span>
+        <span class="prom-xbulb" style="--bx:75%;--by:15px;--bulb:#ffd873;--twinkle:4.34s;--phase:-15.21s"></span>
+        <span class="prom-xbulb" style="--bx:80.55555555555556%;--by:10px;--bulb:#63c7ff;--twinkle:4.62s;--phase:-16.38s"></span>
+        <span class="prom-xbulb" style="--bx:86.11111111111111%;--by:10px;--bulb:#ffd873;--twinkle:3.50s;--phase:-17.55s"></span>
+        <span class="prom-xbulb" style="--bx:91.66666666666667%;--by:15px;--bulb:#63c7ff;--twinkle:3.78s;--phase:-18.72s"></span>
+        <span class="prom-xbulb" style="--bx:97.22222222222223%;--by:10px;--bulb:#ffd873;--twinkle:4.06s;--phase:-19.89s"></span>
+    </div>
     <!-- Logo & Brand -->
     <div class="relative flex items-center h-full">
         <div id="logo-dropdown-btn" class="flex items-center gap-4 h-full cursor-pointer outline-none">
@@ -721,8 +743,9 @@
                             const calendar = new Intl.DateTimeFormat('en-CA', { timeZone:'America/Bahia', year:'numeric', month:'2-digit', day:'2-digit' });
                             const update = () => {
                                 const p = Object.fromEntries(calendar.formatToParts(new Date()).map(x=>[x.type,x.value]));
-                                tagline.textContent = p.year==='2026' && p.month==='12' && Number(p.day)>=22 && Number(p.day)<=25
-                                    ? 'Feliz Natal' : 'Perigosamente irresistível.';
+                                const christmas = p.year==='2026' && p.month==='12' && Number(p.day)>=22 && Number(p.day)<=25;
+                                document.documentElement.toggleAttribute('data-promoters-christmas', christmas);
+                                tagline.textContent = christmas ? 'Feliz Natal' : 'Perigosamente irresistível.';
                             };
                             update();
                             setInterval(update,60000);
