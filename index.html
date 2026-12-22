@@ -714,7 +714,20 @@
                 <div class="content-overlay">
                     <div class="brand-tag">PRIME DISTRIBUIÇÃO</div>
                     <h1 class="user-greeting" id="welcome-header">Olá!</h1>
-                    <p class="sub-text">Perigosamente irresistível.</p>
+                    <p id="promoters-home-tagline" class="sub-text">Perigosamente irresistível.</p>
+                    <script>
+                        (() => {
+                            const tagline = document.getElementById('promoters-home-tagline');
+                            const calendar = new Intl.DateTimeFormat('en-CA', { timeZone:'America/Bahia', year:'numeric', month:'2-digit', day:'2-digit' });
+                            const update = () => {
+                                const p = Object.fromEntries(calendar.formatToParts(new Date()).map(x=>[x.type,x.value]));
+                                tagline.textContent = p.year==='2026' && p.month==='12' && Number(p.day)>=22 && Number(p.day)<=25
+                                    ? 'Feliz Natal' : 'Perigosamente irresistível.';
+                            };
+                            update();
+                            setInterval(update,60000);
+                        })();
+                    </script>
                     <p class="meta-info">
                         <span class="dot"></span> <span id="last-update-text">Sistema Ativo • Sincronizando...</span>
                     </p>
